@@ -297,6 +297,24 @@
 	} %}	
 	{# set null variable outside of loop to store the bg asset so that if there is a change in aspect or position settings etc. but not the asset it can still set the asset without it having to be uploaded to the field in each case #}
 	{% set bgCurrent = null %}
+
+	{# PERF (Tier 3): Collect the background assets that the components already eager-loaded
+	   (.with('bgImg', 'bgVideo', 'videoPoster')) into a lookup keyed by id. The output macros used to run a fresh
+	   craft.assets().id(...).one() query for every background variant (image, video and poster). That was
+	   several extra DB queries per section/wrapper/column on every uncached page render (time to first byte).
+	   Keys are prefixed with 'a' so Twig's merge doesn't renumber numeric ids. The output macros still fall back
+	   to a query if an asset isn't in the map (e.g. a caller that didn't eager-load). #}
+	{% set bgAssetMap = {} %}
+	{% for adjSet in adjustments %}
+		{% for fieldHandle in ['bgImg', 'bgVideo', 'videoPoster'] %}
+			{% if adjSet[fieldHandle] is defined and adjSet[fieldHandle]|length %}
+				{% set mapAsset = adjSet[fieldHandle]|first %}
+				{% if mapAsset.id is defined %}
+					{% set bgAssetMap = bgAssetMap|merge({('a' ~ mapAsset.id): mapAsset}) %}
+				{% endif %}
+			{% endif %}
+		{% endfor %}
+	{% endfor %}
 				
 	{% for adjSet in adjustments %}
 		{# determine which size setting we are dealing with and set the slot name for the bgSet object #}
@@ -432,10 +450,11 @@
 			{# OUTPUT #}			
 			{% if bgCurrent.type == 'image' %}
 				{# PERF (LCP): pass the load settings worked out above through to the image output #}
-				{{ gMacros.backgroundImage(bgCurrent, divClasses, bgLoad) }}
+				{{ gMacros.backgroundImage(bgCurrent, divClasses, bgLoad, bgAssetMap) }}
 			{% elseif bgCurrent.type == 'video' %}
 				{# PERF (LCP): pass the load settings through so the video's poster can load early at the top of the page #}
-				{{ gMacros.backgroundVideo(bgCurrent, divClasses, bgLoad) }}				
+				{# PERF (Tier 3): also pass the eager-loaded asset lookup #}
+				{{ gMacros.backgroundVideo(bgCurrent, divClasses, bgLoad, bgAssetMap) }}				
 			{% endif %}
 			
 		{% endif %}
@@ -445,7 +464,9 @@
 {# Output for Image Background #}
 {# PERF (LCP): Added the optional `bgLoad` argument ({eager: bool, priority: bool}) from buildElementBackground.
    When it is missing the old lazy, normal-priority output is unchanged. #}
-{%- macro backgroundImage(bgCurrent, divClasses, bgLoad) -%}
+{# PERF (Tier 3): Added the optional `bgAssetMap` argument (eager-loaded assets keyed 'a' ~ id) from
+   buildElementBackground, so assets are looked up without a new query. #}
+{%- macro backgroundImage(bgCurrent, divClasses, bgLoad, bgAssetMap) -%}
 	{% set bgLoad = bgLoad ?? {'eager': false, 'priority': false} %}
 
 	
@@ -453,7 +474,8 @@
 	{% if bgCurrent.bgSize != 'contain' and bgCurrent.bgSize != 'cover' %}
 		{# output for tiling repeating image background #}
 		{% set divClasses = divClasses|merge([bgCurrent.repeat, 'bg-' ~ bgCurrent.position, 'bg-auto', bgCurrent.opacity]) %}
-		{% set bgAsset = craft.assets().id(bgCurrent.asset).one() %}
+		{# PERF (Tier 3): use the eager-loaded asset when available instead of a new query #}
+		{% set bgAsset = (bgAssetMap ?? {})['a' ~ bgCurrent.asset] ?? craft.assets().id(bgCurrent.asset).one() %}
 		{% if bgAsset != null %}			
 			{% if bgAsset.mimeType != "image/svg+xml" %}
 				{% if bgCurrent.aspect == '' or bgCurrent.aspect == 'auto' or bgCurrent.aspect == null %}
@@ -479,7 +501,8 @@
 			{% set objClasses = objClasses|merge(['object-' ~ bgCurrent.bgSize])%}
 		{% endif %}
 		{% set objClasses = objClasses|merge(['object-' ~ bgCurrent.position])%}			
-		{% set bgAsset = craft.assets().id(bgCurrent.asset).one() %}
+		{# PERF (Tier 3): use the eager-loaded asset when available instead of a new query #}
+		{% set bgAsset = (bgAssetMap ?? {})['a' ~ bgCurrent.asset] ?? craft.assets().id(bgCurrent.asset).one() %}
 		{% if bgAsset != null %}			
 			{% if bgAsset.mimeType != "image/svg+xml" %}
 				{% if bgCurrent.aspect == '' or bgCurrent.aspect == 'auto' or bgCurrent.aspect == null %}
@@ -505,7 +528,9 @@
 					  {# PERF (Tier 2): lazy backgrounds use "auto, 100vw" so browsers without sizes=auto support get a
 					     valid fallback instead of ignoring the attribute #}
 					  sizes="{{ bgLoad.eager ? '100vw' : 'auto, 100vw' }}"
-					  src="{{ bgImage[0].url }}"
+					  {# Tier 3 FIX: removed a second src attribute (the smallest transform's URL). Duplicate
+					     attributes are invalid HTML and browsers already ignored it (the first src, the placeholder,
+					     wins and srcset picks the real file), so behaviour is unchanged. #}
 					  srcset="{{ craft.imager.srcset(bgImage) }}"
 					  alt=""
 					  class="{{- objClasses|join(' ') }}"
@@ -566,18 +591,20 @@
 
 {# Output for Video Background #}
 {# PERF (LCP): Added the optional `bgLoad` argument ({eager, priority}) from buildElementBackground; defaults to lazy/normal. #}
-{%- macro backgroundVideo(bgCurrent, divClasses, bgLoad) -%}
+{# PERF (Tier 3): Added the optional `bgAssetMap` argument (see backgroundImage). #}
+{%- macro backgroundVideo(bgCurrent, divClasses, bgLoad, bgAssetMap) -%}
 	{% import '_macros/globalMacros' as gMacros %}
 	{% set bgLoad = bgLoad ?? {'eager': false, 'priority': false} %}
 	{% set divClasses = divClasses|merge([bgCurrent.opacity]) %}
 	{% set objClasses = ['background', 'object-' ~ bgCurrent.bgSize, 'object-' ~ bgCurrent.position] %}
 
-	{% set bgAsset = craft.assets().id(bgCurrent.asset).one() %}
+	{# PERF (Tier 3): use the eager-loaded asset when available instead of a new query #}
+		{% set bgAsset = (bgAssetMap ?? {})['a' ~ bgCurrent.asset] ?? craft.assets().id(bgCurrent.asset).one() %}
 	{% if bgAsset != null %}
 		<div class="{{- divClasses|join(' ') }}">
 			{# PERF (LCP): Output the Video Poster (if set) behind the video, with the same classes so it covers the same
 			   area. It follows bgLoad: eager + high priority for a single above-the-fold background, lazy otherwise. #}
-			{% set posterAsset = (bgCurrent.poster ?? '') != '' ? craft.assets().id(bgCurrent.poster).one() : null %}
+			{% set posterAsset = (bgCurrent.poster ?? '') != '' ? ((bgAssetMap ?? {})['a' ~ bgCurrent.poster] ?? craft.assets().id(bgCurrent.poster).one()) : null %}
 			{{ gMacros.videoPosterImg(posterAsset, objClasses, bgLoad) }}
 			{# PERF: Lazy video loading. Only a single-variant background at the top of the page (bgLoad.eager) gets a
 			   real `src` with preload="auto". Every other background video, including multi-breakpoint variants at the

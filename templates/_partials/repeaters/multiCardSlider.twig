@@ -64,10 +64,12 @@
 	{% endif %}
 {% endfor %}
 
+{# PERF (Tier 3): Swiper is now loaded on demand (window.loadSwiper() in app.js) instead of being bundled into app.js
+   for every page. x-init waits for it and then creates the slider exactly as before; the options are unchanged. #}
 <div id="{{blockId}}" class="slider-set repeater-slider repeater-slider-multi {{colorScheme}}"
 {% if listContent|length > 1 %}
 x-data="{swiper: null}"
-x-init="swiper = new Swiper($refs.container, {
+x-init="window.loadSwiper().then((Swiper) => { swiper = new Swiper($refs.container, {
 	loop: true,
 	slidesPerView: 1,
 	breakpointsBase: 'container',
@@ -106,7 +108,7 @@ x-init="swiper = new Swiper($refs.container, {
 			clickable: true,
 		}
 	{% endif %}  
-	});"
+	}); });"
 {% endif %}
 >
 	<div class="relative">

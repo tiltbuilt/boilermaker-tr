@@ -1,8 +1,10 @@
 import Lenis from 'lenis';
 import 'lenis/dist/lenis.css'
 
-// import Swiper bundle with all modules installed
-import Swiper from 'swiper/bundle';
+/* PERF (Tier 3): Swiper's JS is no longer bundled into app.js. It is loaded on demand by window.loadSwiper() (see
+ * the SWIPER LOADER block below), so pages without a slider don't download, parse and execute it, and app.js gets
+ * smaller for every page. The styles stay a static import: they're only ~20KB raw, and loading them late would make
+ * slides stack vertically and then jump into place (layout shift) on pages that do have sliders. */
 // import styles bundle
 import 'swiper/css/bundle';
 
@@ -253,14 +255,53 @@ document.addEventListener('alpine:init', () => {
 });
 
 
+/* ============================================================================
+ * SWIPER LOADER
+ * ----------------------------------------------------------------------------
+ * PERF (Tier 3): NEW BLOCK. Loads the Swiper bundle in its own chunk (Vite code-
+ * splits the dynamic import) only when a page actually uses it. The slider
+ * templates (sliderSet.twig, repeaters/largeSlider.twig, repeaters/
+ * multiCardSlider.twig) call it from x-init:
+ *   window.loadSwiper().then((Swiper) => { swiper = new Swiper(...) })
+ * Defined BEFORE Alpine.start() because Alpine runs the sliders' x-init during
+ * start. The import starts immediately on page load if a slider is in the markup, so it
+ * usually finishes before Alpine reaches the slider. It is cached, so several
+ * sliders share one download. window.Swiper is still set once loaded, for any
+ * project code that expects the global, but such code must now wait for
+ * loadSwiper() instead of assuming Swiper exists at startup.
+ * ============================================================================ */
+let swiperPromise = null;
+
+window.loadSwiper = function loadSwiper() {
+  if (!swiperPromise) {
+    swiperPromise = import('swiper/bundle').then((module) => {
+      window.Swiper = module.default;
+      return module.default;
+    });
+  }
+  return swiperPromise;
+};
+
+// Start the download straight away when the page has a slider (also re-checked after Curtains transitions in initPageScripts)
+function preloadSwiperIfNeeded() {
+  if (document.querySelector('.slider-set')) {
+    window.loadSwiper();
+  }
+}
+preloadSwiperIfNeeded();
+/* ============================================================================
+ * END SWIPER LOADER
+ * ============================================================================ */
+
 if (typeof window.Alpine === "undefined") {
   Alpine.plugin(collapse);
   Alpine.plugin(focus);
   Alpine.plugin(persist);
   window.Alpine = Alpine;
-  window.Swiper = Swiper;  
+  // PERF (Tier 3): window.Swiper is no longer set here; window.loadSwiper() (below) sets it once Swiper has loaded
   Alpine.start();
 }
+
 
 
 /* ============================================================================
@@ -376,6 +417,9 @@ function initPageScripts() {
 
   // PERF: Observe lazy videos in the newly injected markup (see the LAZY VIDEOS block above)
   initLazyVideos();
+
+  // PERF (Tier 3): start loading Swiper if the newly injected page has a slider (see the SWIPER LOADER block)
+  preloadSwiperIfNeeded();
 }
 
 // Initialize on initial cold page load

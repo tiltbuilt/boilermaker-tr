@@ -46,15 +46,24 @@
 {% set sectionClassList = sectionClassList|merge(colorClasses) %}
 
 {# set size tracking object to help with image sizes attributes #}
+{# FIX (Tier 3): keys changed from '@df', '@xs' … to 'df', 'xs' … to match sectionStandard.twig and everything that
+   reads sizeTracker (sizesAttr macro, column, slide, CTA). With the '@' keys every lookup missed, so images inside
+   a reusable module got broken sizes values and the browser fell back to downloading full-viewport images. #}
 {% set sizeTracker = {
-	'@df': {'size': 90, 'unit': 'vw'},
-	'@xs': {'size': 90, 'unit': 'vw'},
-	'@sm': {'size': 90, 'unit': 'vw'},
-	'@md': {'size': 90, 'unit': 'vw'},
-	'@lg': {'size': 90, 'unit': 'vw'},
-	'@xl': {'size': 90, 'unit': 'vw'},
-	'@2xl': {'size': 90, 'unit': 'vw'},
+	'df': {'size': 90, 'unit': 'vw'},
+	'xs': {'size': 90, 'unit': 'vw'},
+	'sm': {'size': 90, 'unit': 'vw'},
+	'md': {'size': 90, 'unit': 'vw'},
+	'lg': {'size': 90, 'unit': 'vw'},
+	'xl': {'size': 90, 'unit': 'vw'},
+	'2xl': {'size': 90, 'unit': 'vw'},
 } %}
+
+{# FIX (Tier 3): backgroundSettings was passed to buildElementBackground below but never set, so background
+   images/videos on this section never rendered (and devMode could error on the undefined variable). It is now
+   loaded from this wrapper entry's own Background Settings field, eager-loading the assets like the other
+   sections do. #}
+{% set backgroundSettings = entry.backgroundSettings.eagerly().with('bgImg', 'bgVideo', 'videoPoster').all() %}
 
 
 {# retrieve content module to be displayed #}
@@ -66,7 +75,9 @@
 		<div class="inner section-inner {{ gMacros.typeClasses(entry.typeSettings) }} {{ gMacros.spacingClasses(entry.padding, true) }}">			
 			{% for chunk in contentMod.elementContent %}
 				{% if chunk.type == 'markup' %}
-					{{chunk|raw|retconAttr(['ul'], { 'class' : 'bullet-list' }, false|typogrify)}}
+					{# FIX (Tier 3): `|typogrify` was inside the retconAttr() arguments (applied to `false`), so the markup was never
+					   typogrified. Moved outside to match the other section templates. #}
+					{{chunk|raw|retconAttr(['ul'], { 'class' : 'bullet-list' }, false)|typogrify}}
 				{% else %}
 					{{ chunk.entry.render({						
 						'colorScheme': colorScheme,

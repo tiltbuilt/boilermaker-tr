@@ -23,6 +23,44 @@
 
 {# -- Any <link> tags that should be included in the <head> #}
 {% block headLinks %}
+{# PERF (LCP, Tier 3): Preconnect to the image transform host (and the asset volume host, if different) as early as
+   possible. On Servd (and most CDN-backed hosts) transforms and assets come from another domain, so the first image
+   request pays for DNS + TCP + TLS. Starting that while the <head> is still being parsed and the render-blocking CSS
+   downloads can take a few hundred ms off the hero image on mobile.
+   The origin comes from a real Imager URL instead of being hard-coded, so it follows whatever transformer/host a
+   project uses. Locally (and on any host that serves images from the site's own domain) the URLs are relative or
+   same-origin, so nothing is output.
+   The sample asset is this page's header image when there is one, otherwise any raster image in the system (one
+   small query; Blitz caches the page in production). Every image goes through the same transformer/host, so any
+   one gives the right origin. If a site has no images at all, nothing is output. #}
+{% set cdnSampleAsset = null %}
+{% if entry is defined and entry and entry.pageHeaderImage is defined %}
+	{% set cdnSampleAsset = entry.pageHeaderImage.one() %}
+{% endif %}
+{% if not cdnSampleAsset %}
+	{% set cdnSampleAsset = craft.assets().kind('image').filename(['not', '*.svg']).one() %}
+{% endif %}
+{% if cdnSampleAsset %}
+	{% set preconnectOrigins = [] %}
+	{% set sampleUrls = [craft.imagerx.transformImage(cdnSampleAsset, {'width': 320}).url, cdnSampleAsset.url] %}
+	{% for sampleUrl in sampleUrls %}
+		{% if sampleUrl starts with 'http' and not (sampleUrl starts with siteUrl|trim('/', 'right')) %}
+			{% set origin = sampleUrl|split('/')|slice(0, 3)|join('/') %}
+			{% if origin not in preconnectOrigins %}
+				{% set preconnectOrigins = preconnectOrigins|merge([origin]) %}
+			{% endif %}
+		{% endif %}
+	{% endfor %}
+	{% for origin in preconnectOrigins %}
+<link rel="preconnect" href="{{ origin }}">
+	{% endfor %}
+{% endif %}
+{# PERF (Tier 3): Web font preload example (commented out because the boilerplate ships no self-hosted fonts).
+   For each self-hosted font used above the fold (usually just the heading and body regular weights), uncomment and
+   point at the WOFF2 file from src/css/app-webfonts.css. `crossorigin` is required for font preloads, even on the
+   same domain, or the browser downloads the font twice.
+<link rel="preload" href="/dist/fonts/brother-reg.woff2" as="font" type="font/woff2" crossorigin>
+#}
 {# PERF (LCP/FCP): Added `defer`. Without it this third-party script blocked HTML parsing and rendering until
    kit.fontawesome.com responded, delaying first paint and LCP on every page. With `defer` it downloads in parallel
    and runs after parsing. The trade-off is that icons may appear a moment after the rest of the page. #}
