@@ -42,6 +42,7 @@ fieldLayouts:
 fs: $CONTENT_VIDEO_FS
 handle: contentVideos
 name: 'Content Videos'
+propagationMethod: custom
 sortOrder: 3
 subpath: ''
 titleTranslationKeyFormat: null

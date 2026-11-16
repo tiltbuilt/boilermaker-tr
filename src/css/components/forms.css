@@ -35,7 +35,7 @@
 			grid-column: span 12;
 		}
 
-		&[data-fui-field-count="2"] .form-field-wrapper {
+		&[data-formie-field-count="2"] .form-field-wrapper {
 			grid-column: span 6;
 			
 			@media (max-width: 640px) {
@@ -43,7 +43,7 @@
 			}
 		}
 
-		&[data-fui-field-count="3"] .form-field-wrapper {
+		&[data-formie-field-count="3"] .form-field-wrapper {
 			grid-column: span 4;
 			
 			@media (max-width: 640px) {
@@ -51,7 +51,7 @@
 			}
 		}
 
-		&[data-fui-field-count="4"] .form-field-wrapper {
+		&[data-formie-field-count="4"] .form-field-wrapper {
 			grid-column: span 3;
 			
 			@media (max-width: 640px) {
@@ -113,18 +113,15 @@
 	}
 	
 	.form-btn-wrapper {
-		margin-inline: 1rem;		
+		margin-inline: 1rem;
+		padding-top: var(--spacing-base);		
 		
-		&:first-child {
-			margin-left: 0px;
-		}
-		
-		&:last-child {
-			margin-right: 0px;
+		button {
+			margin-right: var(--spacing-base);
 		}
 	}
 	
-	.alert-error {
+	.formie-error {
 		font-weight: bold;
 		padding: var(--spacing-base);
 		margin-bottom: var(--spacing-base);
@@ -137,7 +134,7 @@
 		color: var(--color-form-field-error-text);	
 	}
 	
-	.alert-success {
+	.formie-success {
 		font-weight: bold;
 		padding: var(--spacing-base);
 		margin-bottom: var(--spacing-base);

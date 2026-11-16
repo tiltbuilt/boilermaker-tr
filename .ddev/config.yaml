@@ -1,7 +1,7 @@
 name: boilermaker-tr
 type: craftcms
 docroot: web
-php_version: "8.2"
+php_version: "8.5"
 webserver_type: nginx-fpm
 xdebug_enabled: false
 additional_hostnames: []
@@ -25,7 +25,7 @@ upload_dirs:
     - "uploads"
     - "../storage"
     - "../src"
-nodejs_version: "20"
+nodejs_version: "24"
 
 # Key features of DDEV's config.yaml:
 

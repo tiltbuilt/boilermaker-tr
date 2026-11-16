@@ -1,0 +1,4 @@
+<?php
+return [
+    'staticCacheRefreshOnLoad' => true,
+];

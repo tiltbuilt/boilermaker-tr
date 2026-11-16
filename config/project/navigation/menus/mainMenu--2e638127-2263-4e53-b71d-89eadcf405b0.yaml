@@ -1,3 +1,4 @@
+defaultEnabledForPropagatedSites: true
 defaultPlacement: end
 fieldLayouts:
   3d96e099-fa03-4485-be3f-6e3b3c1737c4:
@@ -164,25 +165,26 @@ instructions: null
 maxNodes: null
 name: 'Main Menu'
 permissions:
-  craft\elements\Asset:
-    enabled: '1'
+  craft\elements\Tag:
+    enabled: false
+    permissions: '*'
+  verbb\navigation\nodetypes\Asset:
+    enabled: true
     permissions:
       - 'volume:b644bda8-1050-46f5-9453-0b3d19812289' # Documents
-  craft\elements\Category:
-    enabled: '1'
+  verbb\navigation\nodetypes\Category:
+    enabled: true
     permissions: '*'
-  craft\elements\Entry:
-    enabled: '1'
+  verbb\navigation\nodetypes\Custom:
+    enabled: true
+  verbb\navigation\nodetypes\Entry:
+    enabled: true
+    excludeWithoutUri: false
     permissions:
       - 'section:589d7e58-f378-455e-b073-055e9221964b' # Pages
       - 'single:b696e4a1-c7cf-4e07-a0be-b9f4f18a2f53' # Home
-  craft\elements\Tag:
-    enabled: ''
-    permissions: '*'
-  verbb\navigation\nodetypes\CustomType:
-    enabled: '1'
-  verbb\navigation\nodetypes\PassiveType:
-    enabled: '1'
+  verbb\navigation\nodetypes\Passive:
+    enabled: true
 propagationMethod: all
 showSiteMenu: true
 siteSettings:
@@ -192,3 +194,4 @@ sortOrder: 2
 structure:
   maxLevels: null
   uid: ea5059d5-7e0b-4cb3-95e8-51e3eefe8536
+titleTranslationMethod: site
