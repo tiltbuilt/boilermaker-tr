@@ -234,8 +234,54 @@
 			{% set sizesAttrOutput = sizesAttrOutput ~ ', ' %}
 		{% endif %}
 	{% endfor %}
-	{{sizesAttrOutput}}	
+	{{sizesAttrOutput}}
 {% endmacro sizesAttr %}
+
+{# SIZES ATTRIBUTES FOR REPEATER CARD IMAGES #}
+{# PERF (follow-up): shared sizes builder for the repeater card partials (cardListTopImage, cardListSideImage,
+   multiCardSlider). Each partial used to build its own sizes string assuming the repeater was always 80vw wide, and
+   used the container-query breakpoints as if they were viewport widths. Cards in a half-width column were
+   overestimated about 2x, and cards in a full-width section were underestimated (e.g. a 256px image shown at
+   ~350px). This version starts from the sizeTracker the section/column passes down (the repeater's real width).
+   For each viewport breakpoint it works out the repeater's width at that breakpoint's minimum viewport and picks
+   the card count (and image fraction, for side-image cards) the container breakpoints would apply. It then
+   outputs repeaterWidth * fraction / cardCount.
+   - sizeTracker: from the parent section/column ({'df': {'size': 90, 'unit': 'vw'}, 'xs': …}); 90vw if missing
+   - counts:      cards per row keyed by container breakpoint ('df', '@xs', '@sm' …); null = inherit smaller
+   - thresholds:  container width in px where each key starts, ascending ({'df': 0, '@xs': 400, …})
+   - fractions:   optional share of the card width the image takes, same keys (side-image cards) #}
+{%- macro repeaterSizes(sizeTracker, counts, thresholds, fractions) -%}
+	{#- trim: the indented tags below would otherwise leave whitespace in the attribute value -#}
+	{%- apply trim -%}
+	{% set fractions = fractions ?? {} %}
+	{# Viewport breakpoints (min-width, px), largest first so the sizes list matches top-down. 'df' is the
+	   unconditioned fallback (below 320px); it uses 320 as its reference width. #}
+	{% set viewportBps = {'2xl': 1536, 'xl': 1280, 'lg': 1024, 'md': 768, 'sm': 640, 'xs': 320, 'df': 320} %}
+	{% set parts = [] %}
+	{% for vpKey, vpMin in viewportBps %}
+		{% set trackSize = sizeTracker[vpKey].size ?? 90 %}
+		{% set trackUnit = sizeTracker[vpKey].unit ?? 'vw' %}
+		{# Repeater width at this breakpoint's smallest viewport. Using the low end of the range means the card
+		   count can only be under-counted, so the estimate errs slightly large (never blurry). #}
+		{% set containerPx = trackUnit == 'vw' ? (vpMin * trackSize / 100) : trackSize %}
+		{% set cardCount = 1 %}
+		{% set imgFraction = 1 %}
+		{% for cKey, cMin in thresholds %}
+			{% if containerPx >= cMin %}
+				{% if counts[cKey] ?? null %}
+					{% set cardCount = counts[cKey] %}
+				{% endif %}
+				{% if fractions[cKey] ?? null %}
+					{% set imgFraction = fractions[cKey] %}
+				{% endif %}
+			{% endif %}
+		{% endfor %}
+		{% set sizeVal = (trackSize * imgFraction / cardCount)|round(2) ~ trackUnit %}
+		{% set parts = parts|merge([vpKey == 'df' ? sizeVal : '(min-width: ' ~ vpMin ~ 'px) ' ~ sizeVal]) %}
+	{% endfor %}
+	{{- parts|join(', ') -}}
+	{%- endapply -%}
+{%- endmacro repeaterSizes %}
 
 {# Text Wrap Classes #}
 {% macro textWrapClasses(adjustments) %}

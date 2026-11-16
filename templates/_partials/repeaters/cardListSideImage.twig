@@ -60,26 +60,19 @@
 	
 {% endif %}
 
-{% set sizesAttrSm = '90vw' %}
-{% set sizesAttrLg = '' %}
-{% for key,value in countValues|reverse %}
-	{% if value != null %}
-		{% if key != 'df' %}
-			{% if key == '3xl' or key == '4xl' or key == '5xl' %}
-				{% set sizesAttrLg = sizesAttrLg ~ "(min-width:" ~ countSizes[key] ~ "px) calc(0.25 * (80vw / " ~ value ~ ")), " %}
-			{% else %}
-				{% set sizesAttrLg = sizesAttrLg ~ "(min-width:" ~ countSizes[key] ~ "px) calc(0.3333333 * (80vw / " ~ value ~ ")), " %}
-			{% endif %}
-		{% else %}
-			{% if value != 1 %}
-				{% set sizesAttrSm = sizesAttrSm ~ "calc(90vw / " ~ value ~ ")" %}
-			{% else %}
-				{% set sizesAttrSm = sizesAttrSm ~ "90vw" %}
-			{% endif %}
-		{% endif %}
-	{% endif %}
-{% endfor %}
-{% set sizesAttrLg = sizesAttrLg ~ ' 90vw' %}
+{# PERF (follow-up): sizes now come from gMacros.repeaterSizes, using the parent sizeTracker. Fixes in the old version:
+   - sizesAttrSm started as '90vw' and then had the default value appended ("90vw90vw"), an invalid sizes value,
+     so phones fell back to 100vw.
+   - The large sizes always used a 1/3 image width. The 1/4 branch checked '3xl'/'4xl'/'5xl', which never
+     match; the image is actually 1/4 of the card at @xl (see the classes below).
+   - It assumed an 80vw repeater, which underestimated full-width sections (the 256px-shown-at-~350px case).
+   The image is full card width when stacked (below @sm), 1/3 from @sm and 1/4 from @xl, matching
+   "w-full @sm:w-1/3 @xl:w-1/4" below. The <source> and <img> share one sizes list, since each only applies
+   on its side of 640px. #}
+{% set containerThresholds = {'df': 0, '@xs': 400, '@sm': 640, '@md': 768, '@lg': 1024, '@xl': 1280, '@2xl': 1536} %}
+{% set imageFractions = {'@sm': 0.3333333, '@xl': 0.25} %}
+{% set sizesAttrLg = gMacros.repeaterSizes(sizeTracker ?? null, countValues, containerThresholds, imageFractions) %}
+{% set sizesAttrSm = sizesAttrLg %}
 
 <div class="repeater-list-card-wrapper">	
 	{% for listItem in listContent %}	

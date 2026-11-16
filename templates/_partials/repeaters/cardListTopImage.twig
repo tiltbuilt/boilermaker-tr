@@ -58,20 +58,12 @@
 {% endif %}
 
 {# set sizes attribute #}
-{% set sizesAttr = '' %}
-{% for key,value in countValues|reverse %}
-	{% if value != null %}
-		{% if key != 'df' %}
-			{% set sizesAttr = sizesAttr ~ "(min-width:" ~ countSizes[key] ~ "px) calc(80vw / " ~ value ~ "), " %}
-		{% else %}
-			{% if value != 1 %}
-				{% set sizesAttr = sizesAttr ~ "calc(90vw / " ~ value ~ ")" %}
-			{% else %}
-				{% set sizesAttr = sizesAttr ~ "90vw" %}
-			{% endif %}
-		{% endif %}
-	{% endif %}
-{% endfor %}
+{# PERF (follow-up): built by gMacros.repeaterSizes from the parent sizeTracker instead of assuming the repeater is
+   80vw wide, so card images are sized for the column/section they're actually in. The card classes above use
+   container queries on the repeater (@container), so the thresholds are the --container-* widths from
+   app-theme-global.css (25rem, 40rem, 48rem …), not the old countSizes values, which no longer set sizes. #}
+{% set containerThresholds = {'df': 0, '@xs': 400, '@sm': 640, '@md': 768, '@lg': 1024, '@xl': 1280, '@2xl': 1536} %}
+{% set sizesAttr = gMacros.repeaterSizes(sizeTracker ?? null, countValues, containerThresholds) %}
 
 {# set heading level #}
 {% if headingLevel is defined and headingLevel != '' %}

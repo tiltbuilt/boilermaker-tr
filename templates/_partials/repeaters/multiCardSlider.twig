@@ -15,8 +15,11 @@
 
 {% set cardClasses = ['repeater-card', 'w-full'] %}
 
+{# PERF (follow-up) FIX: the default key was '@df', but the loop below merges a "Default (All Sizes)" row as 'df',
+   so both keys existed. The sizes string then had an unconditioned value in the middle (no trailing comma),
+   which made the whole attribute invalid. Now 'df', matching the other repeater partials. #}
 {% set countValues =  {
-	'@df': 1,	
+	'df': 1,
 	'@xs': null,
 	'@sm': null,
 	'@md': null,
@@ -25,8 +28,9 @@
 	'@2xl': null,	
 } %}
 
+{# 'df' (was '@df') so this map lines up with countValues and can be passed to gMacros.repeaterSizes as-is #}
 {% set countSizes =  {
-	'@df': 0,	
+	'df': 0,
 	'@xs': 290,
 	'@sm': 610,
 	'@md': 738,
@@ -49,20 +53,11 @@
 {% endif %}
 
 {# set sizes attribute #}
-{% set sizesAttr = '' %}
-{% for key,value in countValues|reverse %}
-	{% if value != null %}
-		{% if key != 'df' %}
-			{% set sizesAttr = sizesAttr ~ "(min-width:" ~ countSizes[key] ~ "px) calc(80vw / " ~ value ~ "), " %}
-		{% else %}
-			{% if value != 1 %}
-				{% set sizesAttr = sizesAttr ~ "calc(90vw / " ~ value ~ ")" %}
-			{% else %}
-				{% set sizesAttr = sizesAttr ~ "90vw" %}
-			{% endif %}
-		{% endif %}
-	{% endif %}
-{% endfor %}
+{# PERF (follow-up): built by gMacros.repeaterSizes from the parent sizeTracker. Each image is sized at
+   repeater width / slidesPerView instead of an assumed 80vw. Swiper picks slidesPerView from the slider's own
+   width (breakpointsBase: 'container'), so countSizes (the same numbers used for the Swiper breakpoints below)
+   are the thresholds here. #}
+{% set sizesAttr = gMacros.repeaterSizes(sizeTracker ?? null, countValues, countSizes) %}
 
 {# PERF (Tier 3): Swiper is now loaded on demand (window.loadSwiper() in app.js) instead of being bundled into app.js
    for every page. x-init waits for it and then creates the slider exactly as before; the options are unchanged. #}
@@ -71,14 +66,17 @@
 x-data="{swiper: null}"
 x-init="window.loadSwiper().then((Swiper) => { swiper = new Swiper($refs.container, {
 	loop: true,
-	slidesPerView: 1,
+	{# PERF (follow-up) FIX: a "Default (All Sizes)" row (layoutSize '') used to be written as a breakpoint with no
+	   key ("  : { slidesPerView: … }"), which is a JS syntax error that stopped the slider initializing. The
+	   default count is now the base slidesPerView, and only real breakpoints go in the breakpoints object. #}
+	slidesPerView: {{ countValues.df }},
 	breakpointsBase: 'container',
-	spaceBetween: 0,	
+	spaceBetween: 0,
 	noSwipingSelector: 'a',
 	breakpoints: {
-	{% for size in cardSliderSizes %}
+	{% for size in (cardSliderSizes ?? [])|filter(s => s.layoutSize != '') %}
 		{{countSizes[size.layoutSize]}}: {
-			slidesPerView: {{size.numberOfCards}},			
+			slidesPerView: {{size.numberOfCards}},
 		},
 	{% endfor %}
 	},
