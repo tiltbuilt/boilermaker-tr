@@ -60,7 +60,21 @@
 {% block pageContent %}		
 	
 	{% for block in pageContent %}
-		{{block.render()}}
+		{# PERF (LCP): Tell the first page builder block that it is at (or near) the top of the page. The block, and the
+		   wrappers/columns inside it, pass the value down and use it for background image loading:
+		   - 'priority': no page header, so this block IS the hero. Backgrounds load eagerly at high priority.
+		   - 'eager': a page header is shown above it. A short header can leave much of this block's background in the
+		     first screen (on the boilerplate home page it became the LCP element), so it loads eagerly at normal
+		     priority. That way it doesn't compete with the page header image, which keeps fetchpriority="high".
+		   - false: every later block keeps the old lazy behaviour. #}
+		{% if loop.first %}
+			{% set blockAboveFold = entry.showPageHeader ? 'eager' : 'priority' %}
+		{% else %}
+			{% set blockAboveFold = false %}
+		{% endif %}
+		{{block.render({
+			'aboveFold': blockAboveFold
+		})}}
 	{% endfor %}
 	
 {% endblock %}

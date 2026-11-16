@@ -57,9 +57,16 @@
                         
                         
                             {% if srcSettings.aspect == 'auto' %}
-                                {% set xForm = 'contentImage' %}				
+                                {% set xForm = 'contentImage' %}
                             {% else %}
-                                {% set xForm = 'image-' ~ srcSettings.aspect %}				
+                                {% set xForm = 'image-' ~ srcSettings.aspect %}
+                            {% endif %}
+                            {# PERF (Tier 2): Use the "-webp" transforms when WebP is available. Before, the <source>
+                               elements claimed type="image/webp" while pointing at JPEG transforms, and the <img> fallback
+                               was always JPEG. The header photo (usually the LCP image) was served as a larger JPEG,
+                               and in testing Chrome downloaded both a JPEG and a WebP version of it. #}
+                            {% if craft.imager.serverSupportsWebp() %}
+                                {% set xForm = xForm ~ '-webp' %}
                             {% endif %}
                             {% set transformedImages = craft.imagerx.transformImage(image, xForm) %}
                             
@@ -91,8 +98,9 @@
                                     alt="{{ entry.altText }}"
                                     class="{{imgClasses|join(' ')}}"
                                     loading="eager"
-                                    decoding="async"
                                 >
+                                {# PERF (Tier 2): removed decoding="async" from this image. It is the page's LCP candidate,
+                                   so its decode shouldn't be deferred. #}
                             {% else %}
                                 <source sizes="100vw" width="{{xFormWidth}}" height="{{xFormHeight}}" media="(min-width: {{srcSettings.minSize}}px)" srcset="{{ craft.imager.srcset(transformedImages) }}" {% if craft.imager.serverSupportsWebp() %}type="image/webp"{% endif %}>
                             {% endif %}
@@ -104,15 +112,19 @@
             {% set headerVideo = entry.pageHeaderVideo.eagerly().one() %}
             {% if headerVideo != null %}
                    <div class="background bg-video">
-                    <video          
+                    {# PERF (LCP): Output the optional Video Poster image behind the video. The page header is always at
+                       the top of the page, so the poster loads eagerly at high priority. Without a poster, LCP had to
+                       wait for the video to download and decode its first frame. #}
+                    {{ gMacros.videoPosterImg(entry.videoPoster.eagerly().one(), ['background', 'object-cover', 'object-center'], {'eager': true, 'priority': true}) }}
+                    {# PERF: Removed loading="eager". `loading` isn't a valid attribute on <video>, so browsers ignored it. #}
+                    <video
                       class="background object-cover object-center"
                       aria-hidden="true"
-                      role="presentation"                      
+                      role="presentation"
                       preload autoplay playsinline muted loop
                       src="{{ headerVideo.url }}"
                       type="{{ headerVideo.mimeType }}"
-                      loading="eager"			  
-                    ></video>		
+                    ></video>
                 </div>
             {% endif %}
         {% endif %}

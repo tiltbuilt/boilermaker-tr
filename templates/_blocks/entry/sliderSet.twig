@@ -103,8 +103,12 @@ x-init="swiper = new Swiper($refs.container, {
 					'ownerId': blockId,
 					'slideAspectSm': slidePhotoSizeSmall,
 					'slideAspectLg': slidePhotoSizeLarge,
-					'sizeTracker': sizeTracker,					
+					'sizeTracker': sizeTracker,
+					'aboveFold': loop.first ? (aboveFold ?? false) : false,
 				})}}
+				{# PERF (Tier 2): pass `aboveFold` to the FIRST slide only (the one visible on load), so its image can get
+				   fetchpriority="high" when the slider is the hero. Later slides never need priority. The ternary keeps
+				   the original value ('priority' / 'eager'); `x and loop.first` would turn it into a plain true. #}
 			{% endfor %}
 		</div>
 	</div>

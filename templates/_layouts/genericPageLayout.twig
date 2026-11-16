@@ -23,7 +23,10 @@
 
 {# -- Any <link> tags that should be included in the <head> #}
 {% block headLinks %}
-<script src="https://kit.fontawesome.com/d26be30bbd.js" crossorigin="anonymous"></script>
+{# PERF (LCP/FCP): Added `defer`. Without it this third-party script blocked HTML parsing and rendering until
+   kit.fontawesome.com responded, delaying first paint and LCP on every page. With `defer` it downloads in parallel
+   and runs after parsing. The trade-off is that icons may appear a moment after the rest of the page. #}
+<script src="https://kit.fontawesome.com/d26be30bbd.js" crossorigin="anonymous" defer></script>
 {{craft.vite.script("src/js/app.js", false)}}
 {% endblock headLinks %}
 

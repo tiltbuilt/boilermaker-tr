@@ -13,6 +13,9 @@
 {# Load in global macros for use across all Twig templates #}
 {% import '_macros/globalMacros' as gMacros %}
 
+{# PERF (LCP): `aboveFold` is passed down from pages/_entry.twig (or a parent component) when this block renders at the top of the page ('priority' or 'eager', see the levels explained there). Default false keeps the old lazy background loading. It is also passed on to nested components' render() calls below (where they exist). #}
+{% set aboveFold = aboveFold ?? false %}
+
 {# Create array for classes to pass to macros for section #}
 {% set sectionClassList = [] %}
 
@@ -67,13 +70,15 @@
 				{% else %}
 					{{ chunk.entry.render({						
 						'colorScheme': colorScheme,
-						'sizeTracker': sizeTracker
+						'sizeTracker': sizeTracker,
+					'aboveFold': aboveFold
 					}) }}
 				{% endif %}
 			{% endfor %}							
 		</div>
 		<div class="background">
-			{{ gMacros.buildElementBackground(backgroundSettings) }}
+			{# PERF (LCP): pass aboveFold so a background at the top of the page loads early and at high priority #}
+		{{ gMacros.buildElementBackground(backgroundSettings, aboveFold) }}
 		</div>
 			
 	</section>

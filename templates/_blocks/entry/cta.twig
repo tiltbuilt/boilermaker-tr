@@ -13,6 +13,9 @@
 {# Load in global macros for use across all Twig templates #}
 {% import '_macros/globalMacros' as gMacros %}
 
+{# PERF (LCP): `aboveFold` is passed down from pages/_entry.twig (or a parent component) when this block renders at the top of the page ('priority' or 'eager', see the levels explained there). Default false keeps the old lazy background loading. #}
+{% set aboveFold = aboveFold ?? false %}
+
 {# Create array for classes to pass to macros for section #}
 {% set ctaClassList = [] %}
 
@@ -137,7 +140,8 @@
 {% endswitch %}
 
 {# Retrieve styling adjustments #}
-{% set backgroundSettings = entry.backgroundSettings.eagerly().with('bgImg', 'bgVideo').all() %}
+{# PERF (LCP): also eager-load the new videoPoster field so reading the poster field doesn't add a query per background #}
+{% set backgroundSettings = entry.backgroundSettings.eagerly().with('bgImg', 'bgVideo', 'videoPoster').all() %}
 
 <div id="{{blockId}}" class="{{- blockClass }} @container {% if entry.ctaType %}cta-lg{% else %}cta-sm{% endif %} {{ gMacros.displayClasses(entry.display)}} {{ gMacros.spacingClasses(entry.margins) }} {{ ctaClassList|join(' ') }} {{ entry.customClasses }}" {{- gMacros.attributesOut(entry.customAttributes) }}>
 	<div class="inner cta-inner {{ innerClasses|join(' ') }}">
@@ -156,26 +160,31 @@
 		</div>
 		{% if entry.ctaType and ctaImg != null %}
 			<div class="cta-img-wrapper w-full @md:self-stretch {{ imgClasses|join(' ') }} {{ gMacros.spacingClasses(entry.imagePadding) }}">
+				{# PERF (Tier 2) FIX: the cases below used '@xs', '@sm' … but the sizeTracker keys are 'xs', 'sm' … (no '@'),
+				   so every breakpoint fell through to the default branch and the sizes value was the same
+				   "(min-width: 320px) 90vw" repeated, ignoring imgColWidth. The keys now match, and the default (df)
+				   entry is unconditioned so it's a valid fallback. `sizeTracker ?? {...}` falls back to 90vw when the
+				   CTA renders without a parent section. #}
 				{% set sizesAttr = '' %}
-				{% for key, values in sizeTracker|reverse %}
+				{% for key, values in (sizeTracker ?? {'df': {'size': 90, 'unit': 'vw'}})|reverse %}
 					{% switch key %}
-						{% case '@xs' %}
+						{% case 'xs' %}
 							{% set sizesAttr = sizesAttr ~ '(min-width: 320px) ' ~ values.size ~ values.unit %}
-						{% case '@sm' %}
+						{% case 'sm' %}
 							{% set sizesAttr = sizesAttr ~ '(min-width: 640px) ' ~ values.size ~ values.unit %}
-						{% case '@md' %}
+						{% case 'md' %}
 							{% set sizesAttr = sizesAttr ~ '(min-width: 768px) calc(' ~ values.size ~ values.unit ~ ' * ' ~ imgColWidth ~ ')' %}
-						{% case '@lg' %}
+						{% case 'lg' %}
 							{% set sizesAttr = sizesAttr ~ '(min-width: 1024px) calc(' ~ values.size ~ values.unit ~ ' * ' ~ imgColWidth ~ ')' %}
-						{% case '@xl' %}
+						{% case 'xl' %}
 							{% set sizesAttr = sizesAttr ~ '(min-width: 1280px) calc(' ~ values.size ~ values.unit ~ ' * ' ~ imgColWidth ~ ')' %}
-						{% case '@2xl' %}
+						{% case '2xl' %}
 							{% set sizesAttr = sizesAttr ~ '(min-width: 1536px) calc(' ~ values.size ~ values.unit ~ ' * ' ~ imgColWidth ~ ')' %}
 						{% default %}
-							{% set sizesAttr = sizesAttr ~ '(min-width: 320px) ' ~ values.size ~ values.unit %}
+							{% set sizesAttr = sizesAttr ~ values.size ~ values.unit %}
 					{% endswitch %}
 					{% if not loop.last %}
-						{% set sizesAttr = sizesAttr ~ ',' %}
+						{% set sizesAttr = sizesAttr ~ ', ' %}
 					{% endif %}
 				{% endfor %}				
 
@@ -208,12 +217,11 @@
 				<img src="{{ craft.imager.placeholder({width: xFormWidth, height: xFormHeight}) }}"
 				width="{{xFormWidth}}"
 				height="{{xFormHeight}}"
-				{% if not entry.lazyLoadImg %}        
-					fetchpriority="high"
-					sizes="{{sizesAttr}}"
-				{% else %}
-					sizes="auto"     
-				{% endif %}				
+				{# PERF (Tier 2): fetchpriority="high" only when this CTA is in the hero block (aboveFold == 'priority') and
+				   lazy loading is off, instead of for every non-lazy CTA image. Lazy images use "auto, <computed>" instead
+				   of bare "auto", which other browsers treat as 100vw. #}
+				{% if not entry.lazyLoadImg and (aboveFold == 'priority' or aboveFold is same as(true)) %}fetchpriority="high"{% endif %}
+				sizes="{{ entry.lazyLoadImg ? 'auto, ' ~ sizesAttr : sizesAttr }}"				
 				src="{{ ctaOutputImage[0].url }}"
 				srcset="{{ craft.imager.srcset(ctaOutputImage) }}"
 				alt="{{entry.altText}}"
@@ -224,7 +232,8 @@
 		{% endif %}							
 	</div>
 	<div class="background">
-		{{ gMacros.buildElementBackground(backgroundSettings) }}
+		{# PERF (LCP): pass aboveFold so a background at the top of the page loads early and at high priority #}
+		{{ gMacros.buildElementBackground(backgroundSettings, aboveFold) }}
 	</div>		
 </div>
 

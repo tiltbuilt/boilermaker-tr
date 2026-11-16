@@ -157,6 +157,14 @@
 
 {# SIZES ATTRIBUTES FOR IMAGES #}
 {% macro sizesAttr(sizeTracker, imageSizeField) %}
+	{# PERF (Tier 2): Fall back to 100vw at every breakpoint when no sizeTracker is passed (e.g. an image inside the page
+	   header content, which renders outside any section). Previously this would error in devMode or output an empty
+	   sizes value. The image templates now call this macro for lazy images too, so it has to be safe without it. #}
+	{% set sizeTracker = sizeTracker ?? {
+		'df': {'size': 100, 'unit': 'vw'}, 'xs': {'size': 100, 'unit': 'vw'}, 'sm': {'size': 100, 'unit': 'vw'},
+		'md': {'size': 100, 'unit': 'vw'}, 'lg': {'size': 100, 'unit': 'vw'}, 'xl': {'size': 100, 'unit': 'vw'},
+		'2xl': {'size': 100, 'unit': 'vw'},
+	} %}
 	{% set currentImgSize = 1 %}
 	{% set currentImgUnit = null %}
 	{% set imageSizeData = {
@@ -265,8 +273,17 @@
 #}
 
 {# Sets Up Background Output By Setting Up BG Data Object in order by size and passes them to output macros #}
-{%- macro buildElementBackground(adjustments) -%}	
+{# PERF (LCP): Added the optional `aboveFold` argument. The first page builder block (and anything nested inside it)
+   passes it in from pages/_entry.twig:
+   - 'priority' (or true): the block is the hero (no page header). Backgrounds load early AND at high priority.
+   - 'eager': the block sits under a page header. Backgrounds load early at normal priority, so they don't
+     compete with the page header image.
+   - false / omitted: the old lazy behaviour.
+   Previously every background image was hard-coded to loading="lazy", so a hero built from a section background
+   always loaded late. #}
+{%- macro buildElementBackground(adjustments, aboveFold) -%}
 	{% import '_macros/globalMacros' as gMacros %}
+	{% set aboveFold = aboveFold ?? false %}
 	{# Create an array with a slot for each possible layout size and then write in an object with the info for each background. Slots are named to match layuot sizes with @df for default phone vert size, write each object to its appropriate slot based on device size setting. That way the bgs are always written in the correct order #}
 	{% set bgOrder = ['df', 'xs', 'sm', 'md', 'lg', 'xl', '2xl' ] %}
 	{% set bgSet = {
@@ -321,11 +338,19 @@
 					{% set assetId = adjSet.bgVideo[0].id %}					
 				{% else %}
 					{% set assetId = '' %}
-				{% endif %}	
+				{% endif %}
+				{# PERF (LCP): Read the optional Video Poster the same way as the video asset. It is carried in the bg data
+				   object as 'poster', so like the other settings it carries over to larger breakpoints unless changed. #}
+				{% if adjSet.videoPoster is defined and adjSet.videoPoster|length %}
+					{% set posterId = adjSet.videoPoster[0].id %}
+				{% else %}
+					{% set posterId = '' %}
+				{% endif %}
 				{% set bgSet = bgSet|merge({(bgObj):{
 					'layoutSize': bgObj,
 					'type': 'video',
 					'asset': assetId,
+					'poster': posterId,
 					'aspect': 'video',
 					'bgSize': 'cover',
 					'repeat': 'bg-no-repeat',
@@ -348,8 +373,24 @@
 		{% endswitch %}				
 	{% endfor %}
 	
-	{# iterate through bgSet in order setting up data variables to pass for output #}	
-	{% for i in bgOrder %}	
+	{# PERF (LCP): Count the background variants (one per breakpoint that has a setting). Each variant is its own div,
+	   and the breakpoints it doesn't apply to hide it with display:none. Browsers still download an EAGER <img> inside a
+	   display:none parent, so making every variant eager would download all of them on every device. So:
+	   - one variant + aboveFold: loading="eager" (found by the preload scanner), plus fetchpriority="high" when
+	     aboveFold is 'priority'
+	   - several variants + aboveFold: stay lazy (hidden variants are skipped). At 'priority' they also get
+	     fetchpriority="high", so the visible one jumps the queue once it is laid out. At 'eager' there is no change
+	     from the old behaviour.
+	   A single <picture> with <source media> per breakpoint would allow eager loading in both cases. That is a larger
+	   refactor of this macro and is left for later. #}
+	{% set bgVariantCount = bgSet|filter(v => v != null)|length %}
+	{% set bgLoad = {
+		'eager': aboveFold != false and bgVariantCount == 1,
+		'priority': aboveFold == 'priority' or aboveFold is same as(true),
+	} %}
+
+	{# iterate through bgSet in order setting up data variables to pass for output #}
+	{% for i in bgOrder %}
 		{% if bgSet[(i)] != null %}
 			
 			{# Build class list for each background div #}	
@@ -390,9 +431,11 @@
 						
 			{# OUTPUT #}			
 			{% if bgCurrent.type == 'image' %}
-				{{ gMacros.backgroundImage(bgCurrent, divClasses) }}							
+				{# PERF (LCP): pass the load settings worked out above through to the image output #}
+				{{ gMacros.backgroundImage(bgCurrent, divClasses, bgLoad) }}
 			{% elseif bgCurrent.type == 'video' %}
-				{{ gMacros.backgroundVideo(bgCurrent, divClasses) }}				
+				{# PERF (LCP): pass the load settings through so the video's poster can load early at the top of the page #}
+				{{ gMacros.backgroundVideo(bgCurrent, divClasses, bgLoad) }}				
 			{% endif %}
 			
 		{% endif %}
@@ -400,8 +443,11 @@
 {%- endmacro buildElementBackground -%}
 
 {# Output for Image Background #}
-{%- macro backgroundImage(bgCurrent, divClasses) -%}
-	
+{# PERF (LCP): Added the optional `bgLoad` argument ({eager: bool, priority: bool}) from buildElementBackground.
+   When it is missing the old lazy, normal-priority output is unchanged. #}
+{%- macro backgroundImage(bgCurrent, divClasses, bgLoad) -%}
+	{% set bgLoad = bgLoad ?? {'eager': false, 'priority': false} %}
+
 	
 	{# set classes for the background div #}
 	{% if bgCurrent.bgSize != 'contain' and bgCurrent.bgSize != 'cover' %}
@@ -441,26 +487,40 @@
 				{% else %}
 					{%- set xForm = 'image-' ~ bgCurrent.aspect %}
 				{% endif %}
+				{# PERF (Tier 2): use the "-webp" transforms when WebP is available, like the tiling branch above already
+				   did. Cover/contain backgrounds (the usual hero/section background) were always served as JPEG/PNG. #}
+				{% if craft.imager.serverSupportsWebp() %}
+					{%- set xForm = xForm ~ '-webp' %}
+				{% endif %}
 				{% set bgImage = craft.imagerx.transformImage(bgAsset, xForm) %}
-							
+
 				<div class="{{- divClasses|join(' ') }}">
+					{# PERF (LCP): loading, fetchpriority and sizes now follow bgLoad instead of always being lazy.
+					   sizes="auto" is only valid with loading="lazy" (an eager image falls back to 100vw anyway), so eager
+					   images get an explicit 100vw. Backgrounds fill their container; tighter sizes values are part of the
+					   Tier 2 sizes work. #}
 					<img src="{{ craft.imager.placeholder({width: bgImage[0].width, height: bgImage[0].height}) }}"
 					  width="{{bgImage[0].width}}"
 					  height="{{bgImage[0].height}}"
-					  sizes="auto"
+					  {# PERF (Tier 2): lazy backgrounds use "auto, 100vw" so browsers without sizes=auto support get a
+					     valid fallback instead of ignoring the attribute #}
+					  sizes="{{ bgLoad.eager ? '100vw' : 'auto, 100vw' }}"
 					  src="{{ bgImage[0].url }}"
 					  srcset="{{ craft.imager.srcset(bgImage) }}"
 					  alt=""
 					  class="{{- objClasses|join(' ') }}"
-					  loading="lazy"
+					  loading="{{ bgLoad.eager ? 'eager' : 'lazy' }}"
+					  {% if bgLoad.priority %}fetchpriority="high"{% endif %}
 					>		
 				</div>
 			{% else %}
 				<div class="{{- divClasses|join(' ') }}">
-					<img src="{{ bgAsset.url }}"					  
+					{# PERF (LCP): SVG background follows the same bgLoad rules as raster backgrounds #}
+					<img src="{{ bgAsset.url }}"
 					  alt=""
 					  class="{{- objClasses|join(' ') }} "
-					  loading="lazy"
+					  loading="{{ bgLoad.eager ? 'eager' : 'lazy' }}"
+					  {% if bgLoad.priority %}fetchpriority="high"{% endif %}
 					>		
 				</div>
 			{% endif %}
@@ -469,24 +529,79 @@
 {%- endmacro backgroundImage -%}
 
 
+{# PERF (LCP): NEW MACRO - Video poster image.
+   Outputs the Video Poster asset as a responsive <img> that sits behind a background-style <video> (same classes, so
+   it covers the same area; the video is placed after it in the markup so it paints on top once frames arrive).
+   Why an <img> and not the <video poster=""> attribute? `poster` takes one URL only (no srcset/sizes), can't take
+   fetchpriority, and is found later by the browser. An <img> gets responsive sizes plus eager loading and high
+   priority when it is at the top of the page, which is what LCP measures for a video hero.
+   Args: poster = Asset or null | classes = array of classes | load = {eager: bool, priority: bool} #}
+{%- macro videoPosterImg(poster, classes, load) -%}
+	{% set load = load ?? {'eager': false, 'priority': false} %}
+	{% if poster is not null and poster.kind == 'image' %}
+		{% if poster.mimeType == 'image/svg+xml' %}
+			<img src="{{ poster.url }}" alt="" aria-hidden="true" class="{{ classes|join(' ') }}"
+				loading="{{ load.eager ? 'eager' : 'lazy' }}" {% if load.priority %}fetchpriority="high"{% endif %}>
+		{% else %}
+			{% set xForm = 'contentImage' %}
+			{% if craft.imager.serverSupportsWebp() %}
+				{% set xForm = xForm ~ '-webp' %}
+			{% endif %}
+			{% set posterImgs = craft.imagerx.transformImage(poster, xForm) %}
+			<img src="{{ posterImgs[0].url }}"
+				srcset="{{ craft.imager.srcset(posterImgs) }}"
+				sizes="{{ load.eager ? '100vw' : 'auto, 100vw' }}"
+				width="{{ poster.width }}"
+				height="{{ poster.height }}"
+				alt=""
+				aria-hidden="true"
+				class="{{ classes|join(' ') }}"
+				loading="{{ load.eager ? 'eager' : 'lazy' }}"
+				{% if load.priority %}fetchpriority="high"{% endif %}
+			>
+		{% endif %}
+	{% endif %}
+{%- endmacro videoPosterImg -%}
+
+
 {# Output for Video Background #}
-{%- macro backgroundVideo(bgCurrent, divClasses) -%}
+{# PERF (LCP): Added the optional `bgLoad` argument ({eager, priority}) from buildElementBackground; defaults to lazy/normal. #}
+{%- macro backgroundVideo(bgCurrent, divClasses, bgLoad) -%}
+	{% import '_macros/globalMacros' as gMacros %}
+	{% set bgLoad = bgLoad ?? {'eager': false, 'priority': false} %}
 	{% set divClasses = divClasses|merge([bgCurrent.opacity]) %}
 	{% set objClasses = ['background', 'object-' ~ bgCurrent.bgSize, 'object-' ~ bgCurrent.position] %}
-		
+
 	{% set bgAsset = craft.assets().id(bgCurrent.asset).one() %}
-	{% if bgAsset != null %}							
+	{% if bgAsset != null %}
 		<div class="{{- divClasses|join(' ') }}">
-			<video          
+			{# PERF (LCP): Output the Video Poster (if set) behind the video, with the same classes so it covers the same
+			   area. It follows bgLoad: eager + high priority for a single above-the-fold background, lazy otherwise. #}
+			{% set posterAsset = (bgCurrent.poster ?? '') != '' ? craft.assets().id(bgCurrent.poster).one() : null %}
+			{{ gMacros.videoPosterImg(posterAsset, objClasses, bgLoad) }}
+			{# PERF: Lazy video loading. Only a single-variant background at the top of the page (bgLoad.eager) gets a
+			   real `src` with preload="auto". Every other background video, including multi-breakpoint variants at the
+			   top (most of those are display:none on any given device), gets `data-src` + `data-lazy-video` +
+			   preload="none". The LAZY VIDEOS block in app.js swaps in the src when the video nears the viewport.
+			   Previously preload="" ("auto") plus autoplay meant every background video on the page, hidden breakpoint
+			   variants included, started downloading at page load.
+			   Removed loading="lazy": `loading` isn't a valid attribute on <video>, so it never deferred anything. #}
+			{% set lazyVideo = not bgLoad.eager %}
+			<video
 			  class="{{- objClasses|join(' ') }}"
 			  aria-hidden="true"
 			  role="presentation"
-			  preload=""
-			  autoplay playsinline muted loop
+			  {% if lazyVideo %}
+			  preload="none"
+			  data-lazy-video
+			  data-src="{{ bgAsset.url }}"
+			  {% else %}
+			  preload="auto"
 			  src="{{ bgAsset.url }}"
+			  {% endif %}
+			  autoplay playsinline muted loop
 			  type="{{ bgAsset.mimeType }}"
-			  loading="lazy"			  
-			></video>		
+			></video>
 		</div>
 	{% endif %}
 {%- endmacro backgroundVideo -%}

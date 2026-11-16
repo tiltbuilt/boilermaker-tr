@@ -13,6 +13,9 @@
 {# Load in global macros for use across all Twig templates #}
 {% import '_macros/globalMacros' as gMacros %}
 
+{# PERF (LCP): `aboveFold` is passed down from pages/_entry.twig (or a parent component) when this block renders at the top of the page ('priority' or 'eager', see the levels explained there). Default false keeps the old lazy background loading. It is also passed on to nested components' render() calls below (where they exist). #}
+{% set aboveFold = aboveFold ?? false %}
+
 {# Class output macros #}
 {% macro contentClasses(classSettings) %}
 	{% set contentClasses = [] %}
@@ -244,7 +247,8 @@
 			{% else %}
 				{{ chunk.entry.render({					
 					'colorScheme': colorScheme,
-					'sizeTracker': sizeTracker
+					'sizeTracker': sizeTracker,
+					'aboveFold': aboveFold
 				}) }}
 			{% endif %}
 		{% endfor %}
@@ -265,15 +269,45 @@
 			{% set mediaClasses = mediaClasses|merge([key ~ ':aspect-' ~ value.frameAspect]) %}
 		{% endfor %}
 		{% if entry.mediaType %}
-			<video          
+			{# PERF (LCP): Use the optional Video Poster as the video's `poster`, so a frame shows straight away and there is
+			   an image for LCP instead of an empty box until the video decodes. This uses the poster attribute rather than
+			   the layered <img> used for full-bleed backgrounds, because this video sits in normal flow (its aspect/size
+			   classes set the layout) and layering an image would mean changing that structure.
+			   One ~1200px transform is used since the media column is normally half width or less.
+			   Removed loading="...": `loading` isn't a valid attribute on <video>, so browsers ignored it. #}
+			{% set videoPoster = entry.videoPoster.eagerly().one() %}
+			{% set posterUrl = null %}
+			{% if videoPoster is not null and videoPoster.kind == 'image' %}
+				{% if videoPoster.mimeType == 'image/svg+xml' %}
+					{% set posterUrl = videoPoster.url %}
+				{% else %}
+					{% set posterXform = {'width': 1200} %}
+					{% if craft.imager.serverSupportsWebp() %}
+						{% set posterXform = posterXform|merge({'format': 'webp'}) %}
+					{% endif %}
+					{% set posterUrl = craft.imagerx.transformImage(videoPoster, posterXform).url %}
+				{% endif %}
+			{% endif %}
+			{# PERF: Lazy video loading. When "Lazy Load Image" is on (the default), the video gets `data-src` +
+			   `data-lazy-video` + preload="none" in place of `src`, and the LAZY VIDEOS block in app.js sets the src as
+			   it nears the viewport. Previously preload="metadata" did not stop the download, because `autoplay` starts
+			   it at page load anyway. With the switch off (media at the top of the page), it keeps a real src and
+			   preload="auto" as before. #}
+			<video
 			  class="{{ mediaClasses|join(' ') }}"
 			  aria-hidden="true"
 			  role="presentation"
-			  preload="{{entry.lazyLoadImg ? 'metadata' : 'auto'}}"
-			  autoplay playsinline muted loop
+			  {% if entry.lazyLoadImg %}
+			  preload="none"
+			  data-lazy-video
+			  data-src="{{ mediaAsset.url }}"
+			  {% else %}
+			  preload="auto"
 			  src="{{ mediaAsset.url }}"
+			  {% endif %}
+			  autoplay playsinline muted loop
 			  type="{{ mediaAsset.mimeType }}"
-			  loading="{{entry.lazyLoadImg ? 'lazy' : 'eager'}}"			  
+			  {% if posterUrl %}poster="{{ posterUrl }}"{% endif %}
 			></video>
 		{% else %}
 			<picture class="w-full relative">
@@ -334,10 +368,28 @@
 					{% set srcObjects = srcObjects|merge({(newKey): newSrcObject}) %}					
 				{% endfor %}
 				
-				{% set sizeAttr = '' %}
+				{# PERF (Tier 2) FIX: build a valid sizes list. Before, every entry (including the default) had a
+				   "(min-width: …px)" condition and the string ended with a trailing comma, which is a parse error in the
+				   sizes syntax. Now the default ('df') entry is the unconditioned fallback and entries are joined with ", ".
+				   Also worked out here, once for the <img> and every <source>:
+				   - sizesOut: lazy images use "auto, <computed>". Before, the <source> elements got bare "auto", which
+				     other browsers treat as 100vw.
+				   - isPriority: fetchpriority="high" only when this section is the hero (aboveFold == 'priority', i.e.
+				     first block with no page header) and lazy loading is off. Before, every non-lazy image got it.
+				   - useWebp: picks the "-webp" transforms (see below). #}
+				{% set sizeParts = [] %}
 				{% for key, src in srcObjects|reverse %}
-					{% set sizeAttr = sizeAttr ~ '(min-width: ' ~ src.minSize ~ 'px) ' ~ src.sizes ~ ',' %}
+					{% if key == 'df' %}
+						{% set sizeParts = sizeParts|merge([src.sizes]) %}
+					{% else %}
+						{% set sizeParts = sizeParts|merge(['(min-width: ' ~ src.minSize ~ 'px) ' ~ src.sizes]) %}
+					{% endif %}
 				{% endfor %}
+				{% set sizeAttr = sizeParts|join(', ') %}
+				{% set sizesOut = entry.lazyLoadImg ? 'auto, ' ~ sizeAttr : sizeAttr %}
+				{% set aboveFoldVal = aboveFold ?? false %}
+				{% set isPriority = not entry.lazyLoadImg and (aboveFoldVal == 'priority' or aboveFoldVal is same as(true)) %}
+				{% set useWebp = craft.imager.serverSupportsWebp() %}
 
 				{% for sizeKey, srcSettings in srcObjects|reverse %}		
 					{% if srcSettings.image != null or srcSettings.aspect != null %}
@@ -345,6 +397,11 @@
 							{% set xForm = 'contentImage' %}				
 						{% else %}
 							{% set xForm = 'image-' ~ srcSettings.aspect %}				
+						{% endif %}
+						{# PERF (Tier 2): Use the "-webp" transforms when WebP is available. Before, the <source> elements
+						   claimed type="image/webp" while pointing at JPEG transforms, and the <img> was always JPEG. #}
+						{% if useWebp %}
+							{% set xForm = xForm ~ '-webp' %}
 						{% endif %}
 						{% set transformedImages = craft.imagerx.transformImage(srcSettings.image, xForm) %}
 						{% if sizeKey == 'df' %}
@@ -369,20 +426,18 @@
 							<img src="{{ craft.imager.placeholder({width: xFormWidth, height: xFormHeight}) }}"
 								width="{{xFormWidth}}"
 								height="{{xFormHeight}}"								
-								{% if not entry.lazyLoadImg %}        
-									fetchpriority="high"
-									sizes="{{sizeAttr}}"
-								{% else %}
-									sizes="auto"     
-								{% endif %}    
+								{# PERF (Tier 2): shared sizes/priority values from above; no decoding="async" on the priority image #}
+								{% if isPriority %}fetchpriority="high"{% endif %}
+								sizes="{{ sizesOut }}"
 								srcset="{{ craft.imager.srcset(transformedImages) }}"
 								alt="{{ entry.altText }}"
 								class="{{mediaClasses|join(' ')}}"
 								loading="{{entry.lazyLoadImg ? 'lazy' : 'eager'}}"
-								decoding="async"
+								{% if not isPriority %}decoding="async"{% endif %}
 							>
 						{% else %}
-							<source sizes="{{entry.lazyLoadImg ? 'auto' : sizeAttr}}" media="(min-width: {{srcSettings.minSize}}px)" srcset="{{ craft.imager.srcset(transformedImages) }}" {% if craft.imager.serverSupportsWebp() %}type="image/webp"{% endif %}>
+							{# PERF (Tier 2): "auto, <computed>" for lazy images; type now matches the transform actually used #}
+							<source sizes="{{ sizesOut }}" media="(min-width: {{srcSettings.minSize}}px)" srcset="{{ craft.imager.srcset(transformedImages) }}" {% if useWebp %}type="image/webp"{% endif %}>
 						{% endif %}
 					{% endif %}
 				{% endfor %}

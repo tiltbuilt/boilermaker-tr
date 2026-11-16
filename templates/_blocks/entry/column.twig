@@ -13,6 +13,9 @@
 {# Load in global macros for use across all Twig templates #}
 {% import '_macros/globalMacros' as gMacros %}
 
+{# PERF (LCP): `aboveFold` is passed down from pages/_entry.twig (or a parent component) when this block renders at the top of the page ('priority' or 'eager', see the levels explained there). Default false keeps the old lazy background loading. It is also passed on to nested components' render() calls below (where they exist). #}
+{% set aboveFold = aboveFold ?? false %}
+
 {# Create array for classes to pass to macros for section #}
 {% set columnClassList = [] %}
 {% set gutterClassList = [] %}
@@ -47,10 +50,16 @@
 	{% set startWidth = values.size %}
 	{% set unit = values.unit %}
 	{% for layoutItem in entry.columnLayout %}
-		{% if layoutItem.deviceSize == '' %}
+		{# PERF (Tier 2) FIX: read the breakpoint from `deviceSize`, the field this layout actually uses (values '', xs,
+		   sm, md, lg, xl, 2xl, which match the sizeTracker keys). It previously read `layoutItem.layoutSize`, which
+		   doesn't exist on this entry type, so only the default (phone) column width was ever applied. That width
+		   then carried up to every larger breakpoint, so an image in a desktop half-width column got a sizes value
+		   of ~90vw and downloaded about twice the pixels it needed. Widths still carry upward (mobile-first) through
+		   `multiplier` until a larger breakpoint sets a new one. #}
+		{% if layoutItem.deviceSize.value == '' %}
 			{% set trackerKey = 'df' %}
 		{% else %}
-			{% set trackerKey = layoutItem.layoutSize %}
+			{% set trackerKey = layoutItem.deviceSize.value %}
 		{% endif %}
 		{% if trackerKey == key %}
 			{% if layoutItem.columnWidth|length %}
@@ -128,7 +137,8 @@
 {% endfor %}
 
 {# Retrieve styling adjustments #}
-{% set backgroundSettings = entry.backgroundSettings.eagerly().with('bgImg', 'bgVideo').all() %}
+{# PERF (LCP): also eager-load the new videoPoster field so reading the poster field doesn't add a query per background #}
+{% set backgroundSettings = entry.backgroundSettings.eagerly().with('bgImg', 'bgVideo', 'videoPoster').all() %}
 
 <div id="{{blockId}}" class="@container {{ blockClass }} {{ gMacros.displayClasses(entry.display)}} {{ gMacros.spacingClasses(entry.margins) }} {{ columnClassList|join(' ') }} {{ gutterClassList|join(' ') }} {{ entry.customClasses }}" {{ gMacros.attributesOut(entry.customAttributes) -}}>	
 	<div class="inner column-inner {{- gMacros.typeClasses(entry.typeSettings) }} {{ gMacros.spacingClasses(entry.padding) }}">		
@@ -138,13 +148,15 @@
 			{% else %}
 				{{ chunk.entry.render({					
 					'colorScheme': colorScheme,
-					'sizeTracker': sizeTracker
+					'sizeTracker': sizeTracker,
+					'aboveFold': aboveFold
 				}) }}
 			{% endif %}
 		{% endfor %}							
 	</div>
 	<div class="background">
-		{{ gMacros.buildElementBackground(backgroundSettings) }}
+		{# PERF (LCP): pass aboveFold so a background at the top of the page loads early and at high priority #}
+		{{ gMacros.buildElementBackground(backgroundSettings, aboveFold) }}
 	</div>		
 </div>
 

@@ -1,4 +1,4 @@
-dateModified: 1787507062
+dateModified: 1794858119
 elementSources:
   craft\elements\Entry:
     -
@@ -285,6 +285,7 @@ meta:
     66354233-a357-4d3f-9543-7f92fef4d662: 'Card Content' # Card Content
     77532772-badf-4ce5-a93b-6752273d81bb: 'Subhead Position' # Subhead Position
     86544431-ce27-4263-b49f-b814ff50fcfb: 'Date Format' # Date Format
+    98165075-fd77-49fd-9602-e952214d2b53: 'Video Poster' # Video Poster
     a1a85592-41a0-4088-acde-b7b2a763ecfa: 'Icon Block Vertical Layout Adjustments' # Icon Block Vertical Layout Adjustments
     a2da31ae-7341-4dd1-b245-5ee55d44cbc2: 'Yes No' # Yes No
     a5a5b6e8-8fbb-43b1-b3a2-e3b56c991a0c: 'Image Art Direction' # Image Art Direction

@@ -67,10 +67,58 @@ const revealSectionSelectorList = [".section-standard", ".section-side-media"];
 const elementRevealSelectors = revealSectionSelectorList.flatMap(section => revealElementSelectorList.map(el => `.main ${section} ${el}`)).join(", ");
 const backgroundRevealSelectors = ".background-wrapper, .side-media-media";
 
+/* PERF (LCP): isInViewport() and revealAlreadyVisibleElements() were moved up here from the CURTAINS PAGE
+ * TRANSITIONS block below (code unchanged). initRevealAnimations() now uses them on every page load, so they
+ * have to stay available even if the Curtains block is removed. */
+
+// Returns whether at least `amount` (0-1) of an element's height is within the viewport
+function isInViewport(el, amount = 0) {
+  const rect = el.getBoundingClientRect();
+  if (rect.height <= 0) return false;
+  const viewportHeight = window.innerHeight || document.documentElement.clientHeight;
+  const visibleHeight = Math.min(rect.bottom, viewportHeight) - Math.max(rect.top, 0);
+  return (visibleHeight / rect.height) >= amount;
+}
+
+// Snaps already-visible elements straight to their revealed state (no animation) right after a
+// transition swap, so only content that is still off-screen plays the scroll-triggered fade-in
+function revealAlreadyVisibleElements() {
+  document.querySelectorAll(backgroundRevealSelectors).forEach((el) => {
+    if (isInViewport(el, 0.01)) {
+      el.style.opacity = '1';
+    }
+  });
+
+  document.querySelectorAll(elementRevealSelectors).forEach((el) => {
+    if (isInViewport(el, 0.2)) {
+      el.style.opacity = '1';
+      el.style.transform = 'none';
+    }
+  });
+
+  document.querySelectorAll(".repeater").forEach((repeater) => {
+    if (!isInViewport(repeater, 0)) return;
+    repeater.querySelectorAll('.repeater-card').forEach((card) => {
+      card.style.opacity = '1';
+      card.style.transform = 'none';
+    });
+  });
+}
+
 // Sets up the in-view reveal animations; re-run after every page transition since inView() only observes elements present at call time
 function initRevealAnimations() {
   try {
     animate("body", { opacity: 1 });
+
+    /* PERF (LCP): Pin anything already in the viewport to its visible state BEFORE adding `motion-loaded`.
+     * Previously, adding `motion-loaded` (see reveal-starts.css) set opacity: 0 on all reveal targets, including
+     * above-the-fold content such as the page header photo (.background-wrapper), its H1 and intro text, and the
+     * first section's images. They then stayed hidden until this bundle had downloaded and run, inView() had fired
+     * and the fade had played, which pushed Largest Contentful Paint back by all of that time (worst on throttled
+     * mobile). The inline opacity/transform set here override the stylesheet, so in-view content never disappears.
+     * Content below the fold still gets the scroll-triggered reveal as before. */
+    revealAlreadyVisibleElements();
+
     document.body.classList.add('motion-loaded');
 
     inView(backgroundRevealSelectors, (element) => {
@@ -106,6 +154,68 @@ function initRevealAnimations() {
 }
 
 initRevealAnimations();
+
+
+/* ============================================================================
+ * LAZY VIDEOS
+ * ----------------------------------------------------------------------------
+ * PERF (LCP/bandwidth): NEW BLOCK. Videos rendered with `data-lazy-video` and
+ * `data-src` (instead of `src`) get their source only when they come near the
+ * viewport. Why: an `autoplay` video starts downloading as soon as the page loads,
+ * whatever `preload` says. That includes videos far down the page and background
+ * videos whose breakpoint variant is display:none (one div per breakpoint), so
+ * several large files could compete with the LCP image. The templates
+ * (globalMacros.twig backgroundVideo, sectionSideMedia.twig) decide which videos
+ * are lazy. Top-of-page videos keep a normal `src`. The Video Poster image shows
+ * until the video has loaded.
+ * display:none elements never intersect, so a hidden breakpoint variant only
+ * loads if a resize actually makes it visible. Doesn't depend on the Curtains
+ * block; initPageScripts() calls it again after each page transition.
+ * ============================================================================ */
+let lazyVideoObserver = null;
+
+// Swaps data-src into src and starts playback for autoplay videos
+function loadLazyVideo(video) {
+  if (!video.dataset.src) return;
+  video.src = video.dataset.src;
+  video.removeAttribute('data-src');
+  video.removeAttribute('data-lazy-video');
+  video.preload = 'auto';
+  if (video.autoplay) {
+    // play() returns a promise that rejects if autoplay is blocked; the poster just stays visible in that case
+    const playPromise = video.play();
+    if (playPromise) playPromise.catch(() => {});
+  }
+}
+
+// Observes every lazy video currently in the DOM; safe to call more than once (observing the same element twice is a no-op)
+function initLazyVideos() {
+  const videos = document.querySelectorAll('video[data-lazy-video]');
+  if (!videos.length) return;
+
+  // Very old browsers without IntersectionObserver: just load everything (same as before this change)
+  if (!('IntersectionObserver' in window)) {
+    videos.forEach(loadLazyVideo);
+    return;
+  }
+
+  if (!lazyVideoObserver) {
+    lazyVideoObserver = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        lazyVideoObserver.unobserve(entry.target);
+        loadLazyVideo(entry.target);
+      });
+    }, { rootMargin: '200px 0px' }); // start loading a little before the video scrolls into view
+  }
+
+  videos.forEach((video) => lazyVideoObserver.observe(video));
+}
+
+initLazyVideos();
+/* ============================================================================
+ * END LAZY VIDEOS
+ * ============================================================================ */
 
 
 document.addEventListener('alpine:init', () => {
@@ -162,39 +272,9 @@ if (typeof window.Alpine === "undefined") {
  * block (Lenis, Alpine, reveal animations) will keep working unaffected.
  * ============================================================================ */
 /* */
-// Returns whether at least `amount` (0-1) of an element's height is within the viewport
-function isInViewport(el, amount = 0) {
-  const rect = el.getBoundingClientRect();
-  if (rect.height <= 0) return false;
-  const viewportHeight = window.innerHeight || document.documentElement.clientHeight;
-  const visibleHeight = Math.min(rect.bottom, viewportHeight) - Math.max(rect.top, 0);
-  return (visibleHeight / rect.height) >= amount;
-}
-
-// Snaps already-visible elements straight to their revealed state (no animation) right after a
-// transition swap, so only content that is still off-screen plays the scroll-triggered fade-in
-function revealAlreadyVisibleElements() {
-  document.querySelectorAll(backgroundRevealSelectors).forEach((el) => {
-    if (isInViewport(el, 0.01)) {
-      el.style.opacity = '1';
-    }
-  });
-
-  document.querySelectorAll(elementRevealSelectors).forEach((el) => {
-    if (isInViewport(el, 0.2)) {
-      el.style.opacity = '1';
-      el.style.transform = 'none';
-    }
-  });
-
-  document.querySelectorAll(".repeater").forEach((repeater) => {
-    if (!isInViewport(repeater, 0)) return;
-    repeater.querySelectorAll('.repeater-card').forEach((card) => {
-      card.style.opacity = '1';
-      card.style.transform = 'none';
-    });
-  });
-}
+/* PERF (LCP): isInViewport() and revealAlreadyVisibleElements() used to live here. They moved up into the
+ * PAGE REVEAL ANIMATIONS block because initRevealAnimations() now calls them on every page load. navigateTo()
+ * below still calls revealAlreadyVisibleElements() as before. */
 
 // 1. Analytics virtual tracker
 function trackVirtualPageView(url) {
@@ -293,6 +373,9 @@ function initPageScripts() {
 
   // Re-arm the reveal-on-scroll animations for the newly injected markup
   initRevealAnimations();
+
+  // PERF: Observe lazy videos in the newly injected markup (see the LAZY VIDEOS block above)
+  initLazyVideos();
 }
 
 // Initialize on initial cold page load

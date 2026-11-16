@@ -30,19 +30,26 @@
 
 {%- set transformedImages = craft.imagerx.transformImage(image, xForm)	%}
 
+{# PERF (Tier 2):
+   - sizes: lazy images now use "auto, <computed>" instead of bare "auto". Bare "auto" is ignored by browsers
+     without sizes=auto support (Safari, Firefox), which then assume 100vw and download a full-viewport file.
+   - fetchpriority="high" only for a non-lazy image in the hero block (aboveFold == 'priority', i.e. no page
+     header) instead of every non-lazy image, so other images don't compete with the real LCP image.
+   - decoding="async" is dropped for that priority image so its decode isn't deferred.
+   - sizeTracker ?? null: images rendered outside a section (e.g. page header content) have no sizeTracker; the
+     sizesAttr macro now falls back to 100vw instead of erroring. #}
+{% set imgSizes = gMacros.sizesAttr(sizeTracker ?? null, entry.artDirection)|trim %}
+{% set aboveFoldVal = aboveFold ?? false %}
+{% set isPriority = not entry.lazyLoadImg and (aboveFoldVal == 'priority' or aboveFoldVal is same as(true)) %}
 <img src="{{ craft.imager.placeholder({width: xFormWidth, height: xFormHeight}) }}"
     width="{{xFormWidth}}"
     height="{{xFormHeight}}"
-    {% if not entry.lazyLoadImg %}        
-        fetchpriority="high"
-        sizes="{{gMacros.sizesAttr(sizeTracker, entry.artDirection)}}"
-    {% else %}
-        sizes="auto"     
-    {% endif %}       
+    {% if isPriority %}fetchpriority="high"{% endif %}
+    sizes="{{ entry.lazyLoadImg ? 'auto, ' ~ imgSizes : imgSizes }}"
     srcset="{{ craft.imager.srcset(transformedImages) }}"
     alt="{{ entry.altText }}"
     class="block w-full object-cover object-center"
     loading="{{entry.lazyLoadImg ? 'lazy' : 'eager'}}"
-    decoding="async"
+    {% if not isPriority %}decoding="async"{% endif %}
 >			
 				 

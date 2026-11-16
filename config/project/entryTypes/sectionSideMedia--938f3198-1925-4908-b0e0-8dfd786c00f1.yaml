@@ -129,6 +129,32 @@ fieldLayouts:
             warning: null
             width: 100
           -
+            dateAdded: null
+            editCondition: null
+            elementCondition:
+              class: craft\elements\conditions\entries\EntryCondition
+              conditionRules:
+                -
+                  class: craft\fields\conditions\LightswitchFieldConditionRule
+                  fieldUid: 98ef6ef6-573d-4db4-9fbe-c4762deb5af5 # Media Type
+                  layoutElementUid: b8420fc7-a703-4a0b-bd5e-935c817da1de
+                  uid: 79915726-36c1-4dab-b02d-af2080b1cf73
+                  value: true
+              elementType: craft\elements\Entry
+              fieldContext: global
+            elementEditCondition: null
+            fieldUid: 98165075-fd77-49fd-9602-e952214d2b53 # Video Poster
+            handle: null
+            instructions: null
+            label: null
+            required: false
+            tip: null
+            type: craft\fieldlayoutelements\CustomField
+            uid: 251358f9-add0-478d-98d3-fa4b3c1032cd
+            userCondition: null
+            warning: null
+            width: 100
+          -
             dateAdded: '2025-05-19T20:51:50+00:00'
             editCondition: null
             elementCondition: null

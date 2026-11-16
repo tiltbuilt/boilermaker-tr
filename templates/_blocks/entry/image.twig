@@ -118,10 +118,13 @@
 		
 		{% else %}		
 			{# if entry is art directed, use art direction template if not use regular template #}
+			{# PERF (Tier 2): `sizeTracker ?? null` so an image rendered outside a section (no sizeTracker passed, e.g.
+			   page header content) doesn't error; the partials fall back to 100vw. The partials also read `aboveFold`
+			   from this template's context (an include passes the context through) to decide fetchpriority. #}
 			{% if artDirected %}
-				{% include '_partials/images/adImage' with {'entry': entry, 'sizeTracker': sizeTracker} %}
+				{% include '_partials/images/adImage' with {'entry': entry, 'sizeTracker': sizeTracker ?? null} %}
 			{% else %}
-				{% include '_partials/images/regImage' with {'entry': entry, 'sizeTracker': sizeTracker} %}
+				{% include '_partials/images/regImage' with {'entry': entry, 'sizeTracker': sizeTracker ?? null} %}
 			{% endif %}
 		{% endif %}
 		
