@@ -99,7 +99,10 @@
 {% endswitch %}
 
 {# content list population #}
-{% set siteThumb = gSettings.thumbnailPlaceholder %}
+{# Use the eager-loaded placeholder from globalVariables (siteGlobals) so cards that
+   fall back to it don't each run an asset query via listItem.image[0]. Falls back to
+   the auto-injected gSettings global if rendered outside the boiler layout. #}
+{% set siteThumb = siteGlobals.thumbnailPlaceholder ?? gSettings.thumbnailPlaceholder %}
 {% for item in listData %}
 	{% set itemTitle = item.title ?? null %}
 	{% set itemUrl = null %}
