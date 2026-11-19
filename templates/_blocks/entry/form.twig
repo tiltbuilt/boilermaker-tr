@@ -59,8 +59,23 @@
 <div id="{{blockId}}" class="{{- blockClass }} {{ gMacros.displayClasses(entry.display)}} {{ gMacros.spacingClasses(entry.margins) }} {{ formClassList|join(' ') }} {{ entry.customClasses }}" {{- gMacros.attributesOut(entry.customAttributes) }}>
 	
 	{# form rendering #}
-	{% set form = entry.formToDisplay.eagerly().one() %}	
+	{% set form = entry.formToDisplay.eagerly().one() %}
+	{# PERF: Formie adds its stylesheets (formie-base.css + formie-theme.css, ~67KB) to <head> on pages with a form,
+	   where they block the first paint even when the form is far down the page. `cssAttributes` is applied by
+	   Formie to those <link> tags, so below the fold they load with the "print media" trick: they download in
+	   parallel without blocking rendering, and onload switches them on (same approach as Font Awesome in
+	   genericPageLayout.twig). The form is styled well before it scrolls into view.
+	   Above the fold (`aboveFold` is passed down from pages/_entry.twig through the section/column components, see
+	   the LCP notes there) they stay normal, render-blocking links, so a visible form never flashes unstyled or
+	   shifts the layout. Trade-off: without JavaScript, a below-the-fold form stays unstyled (Formie forms rely on
+	   JS anyway).
+	   If several forms are on one page, Formie registers each stylesheet once, using the first form's attributes.
+	   Reuse this option for forms rendered elsewhere (e.g. in templates/_partials/globalFooter.twig, where a form is
+	   always below the fold). #}
+	{% set formAboveFold = (aboveFold ?? false) != false %}
+	{% set formCssAttributes = formAboveFold ? {} : {'media': 'print', 'onload': "this.media='all'"} %}
 	{{ craft.formie.renderForm(form, {
+		cssAttributes: formCssAttributes,
 		themeConfig: {
 				resetClasses: true,
 		

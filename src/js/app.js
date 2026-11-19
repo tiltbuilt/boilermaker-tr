@@ -385,6 +385,39 @@ function mergeHead(newDoc) {
   });
 }
 
+/* FORMIE LOADER (page transitions)
+ * Formie only outputs its JS on pages that render a form (form blocks or a form in the footer), which is what we
+ * want on a normal page load. But its startup <script data-formie-startup> and its translations
+ * (<script type="application/json" data-formie-translations>) are output at the end of <body>, outside #main and
+ * #page-footer, so a Curtains transition from a page WITHOUT a form to one WITH a form never brought them over: the
+ * form showed (its CSS is copied by mergeHead) but had no validation or AJAX submission, and Formie's CSRF refresh
+ * for statically cached (Blitz) pages didn't run, so submissions could fail.
+ * This copies them from the fetched page when it has a form:
+ * - Translations: added if not already present (Formie reads any new ones when it needs them).
+ * - Startup script: added once, recreated (not cloned) so it executes. On later transitions it's already loaded;
+ *   Formie 4 watches the DOM itself and mounts forms added by a swap (and cleans up removed ones), so nothing else
+ *   needs to be called.
+ * Pages without a form never load it, same as a normal page load. */
+function syncFormieAssets(newDoc) {
+  if (!document.querySelector('[data-formie-form], [data-formie]')) return;
+
+  newDoc.querySelectorAll('script[type="application/json"][data-formie-translations]').forEach(newTranslations => {
+    const alreadyPresent = Array.from(document.querySelectorAll('script[data-formie-translations]'))
+      .some(existing => existing.textContent === newTranslations.textContent);
+    if (!alreadyPresent) {
+      // JSON data scripts don't execute, so a clone is fine here
+      document.body.appendChild(newTranslations.cloneNode(true));
+    }
+  });
+
+  const newStartup = newDoc.querySelector('script[data-formie-startup][src]');
+  if (!newStartup || document.querySelector(`script[data-formie-startup][src="${newStartup.getAttribute('src')}"]`)) return;
+
+  const script = document.createElement('script');
+  Array.from(newStartup.attributes).forEach(attr => script.setAttribute(attr.name, attr.value));
+  document.body.appendChild(script);
+}
+
 // 2b. Sync all per-page <body> attributes (id, class, Alpine x-data/x-init, etc.) without touching
 // body's children, so body-level nodes like the curtains overlay aren't destroyed mid-transition
 function mergeBodyAttributes(newDoc) {
@@ -453,7 +486,19 @@ async function navigateTo(url, isBackNavigation = false) {
         } else {
           document.body.innerHTML = doc.body.innerHTML;
         }
-        
+
+        // TRANSITIONS: swap the footer too. It lives outside #main, so it used to stay as it was on the first page
+        // (a page with showPageFooter off still showed it, and vice versa). #page-footer is a stable, always-present
+        // container in genericPageLayout.twig, so this also handles pages with and without a footer.
+        const newFooter = doc.getElementById('page-footer');
+        const currentFooter = document.getElementById('page-footer');
+        if (newFooter && currentFooter) {
+          currentFooter.replaceWith(newFooter);
+        }
+
+        // FORMIE: bring Formie's script along if the new page has a form (see the FORMIE LOADER block above)
+        syncFormieAssets(doc);
+
         if (!isBackNavigation) {
           window.history.pushState({}, "", url);
         }

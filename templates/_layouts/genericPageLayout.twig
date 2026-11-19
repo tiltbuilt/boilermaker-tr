@@ -112,10 +112,18 @@
 			{% if block('pageContent') is defined %}
 				{{ block('pageContent') }}
 			{% endif %}
-		</main>			
+		</main>
+		{# TRANSITIONS: the footer sits in a stable #page-footer container so the Curtains page transitions in
+		   src/js/app.js can swap it along with #main. Before, only #main was swapped, so the footer from the first
+		   page stayed on screen; pages that hide it (entry.showPageFooter) or render something different there
+		   (e.g. a form) didn't update. The container is always output (empty when there's no footer) so it can be
+		   swapped either way. `contents` (display: contents) keeps it out of the layout: the footer remains a direct
+		   flex item of #page-wrapper (app-base.css), exactly as before. #}
+		<div id="page-footer" class="contents">
 		{% if block('pageFooter') is defined %}
 			{{ block('pageFooter') }}
-		{% endif %}	
+		{% endif %}
+		</div>
 	</div>
 	
 	{% block modalContent %}				
