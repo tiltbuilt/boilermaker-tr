@@ -79,14 +79,13 @@
 <div id="{{blockId}}" class="{{ blockClass }} @container {{ colorScheme }} {{ gMacros.displayClasses(entry.display)}} {{ gMacros.spacingClasses(entry.margins) }} {{ entry.customClasses }}" {{- gMacros.attributesOut(entry.customAttributes) }} >
 	<div class="icon-layout {{ layoutClasses|join(' ') }}">
 		<div class="{{- iconClasses|join(' ') }}">
-			{% if entry.userIcon|length %}
-				{% set userIcon = entry.userIcon.eagerly().one() %}
-				{{ svg(userIcon) }}
-			{% else %}
-				{# ICONS: Icon Picker branches replaced with gMacros.faIcon; field handle is now iconSelect (Craft's
-				   native Icon field; `icon` is reserved in Craft 5). Uploaded SVG icons go in the userIcon field above. #}
-				{{ gMacros.faIcon(entry.iconSelect) }}
-			{% endif %}
+			{# ICONS: Icon Picker branches replaced with gMacros.faIcon; field handle is now iconSelect (Craft's native
+			   Icon field; `icon` is reserved in Craft 5).
+			   The separate `userIcon` upload field was removed: SVGs uploaded to the Icons volume are offered in the
+			   Icon field's "Uploaded Icons" set, so one field covers Font Awesome, project and uploaded icons, the same
+			   as every other block with an icon. Existing uploads were moved into iconSelect by
+			   migrations/m261119_200000_user_icon_to_icon_field.php. #}
+			{{ gMacros.faIcon(entry.iconSelect) }}
 		</div>	
 		{% if entry.blockContent|length %}
 			<div class="{{- contentClasses|join(' ') }} {{ gMacros.typeClasses(entry.typeSettings) -}}">

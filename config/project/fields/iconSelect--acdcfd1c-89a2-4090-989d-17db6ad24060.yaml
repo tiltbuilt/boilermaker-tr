@@ -1,6 +1,6 @@
 columnSuffix: null
 handle: iconSelect
-instructions: 'Pick a Font Awesome icon, a project icon (Custom), or an SVG uploaded to the Icons volume (Uploaded Icons). Font Awesome styles (solid, brands, etc.) are set by the template.'
+instructions: "Choose an icon from Font Awesome, the site's Custom icons, or Uploaded Icons. To use your own icon, upload it as an **SVG file** to the **Icons** asset volume (Assets → Icons), then pick it here under Uploaded Icons. For best results use a simple, single-color SVG with a square shape; it will take on the surrounding text color."
 name: Icon
 searchable: false
 settings:
