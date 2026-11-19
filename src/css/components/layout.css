@@ -7,7 +7,7 @@
         position: relative;
         grid-template-columns: repeat(12, 1fr);
         gap: var(--spacing-2x);
-        margin-top: var(--spacing-base);        		
+        margin-top: var(--spacing-block);        		
     }
 
     .column {   

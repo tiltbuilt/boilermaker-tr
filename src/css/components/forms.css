@@ -112,8 +112,7 @@
 		background-color: var(--color-bg-alt);		
 	}
 	
-	.form-btn-wrapper {
-		margin-inline: 1rem;
+	.form-btn-wrapper {		
 		padding-top: var(--spacing-base);		
 		
 		button {
