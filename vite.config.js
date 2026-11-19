@@ -18,6 +18,11 @@ export default defineConfig(({command}) => ({
 		rollupOptions: {
 			input: {
 				app: path.resolve(__dirname, 'src/js/app.js'),
+				// ICONS: Font Awesome Pro is its own entry (its own stylesheet) instead of being part of app.css.
+				// Its CSS maps every Pro icon name to a glyph (~60KB gzipped). Inside app.css that would block the
+				// first paint on every page; as a separate file the layout loads it without blocking rendering
+				// (craft.vite.script(…, true) in genericPageLayout.twig), the same way the old deferred kit did.
+				fontawesome: path.resolve(__dirname, 'src/css/app-fontawesome.css'),
 			}
 		},
 		sourcemap: true,
@@ -55,7 +60,13 @@ export default defineConfig(({command}) => ({
 			  "Access-Control-Allow-Private-Network": "true",
 		},
 		host: '0.0.0.0',
-		origin: 'http://localhost:3000',
+		// Vite prefixes asset URLs in CSS (url(...) for fonts, images) with `origin` while the dev server runs.
+		// It was 'http://localhost:3000', which the browser can't reach from the https DDEV site (wrong host, and
+		// http from an https page is blocked), so CSS-referenced files failed in dev only. Found when the
+		// Font Awesome webfonts wouldn't load under HMR. It now matches the URL the page loads Vite from
+		// (config/vite.php devServerPublic = site URL + :3000). DDEV_PRIMARY_URL is set inside the DDEV web container,
+		// where Vite runs; the fallback keeps it working outside DDEV.
+		origin: process.env.DDEV_PRIMARY_URL ? `${process.env.DDEV_PRIMARY_URL}:3000` : 'http://localhost:3000',
 		port: 3000,
 		strictPort: true,
 	},

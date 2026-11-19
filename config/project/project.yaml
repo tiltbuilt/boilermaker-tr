@@ -1,4 +1,4 @@
-dateModified: 1794864984
+dateModified: 1795110675
 elementSources:
   craft\elements\Entry:
     -
@@ -177,7 +177,6 @@ meta:
     3aa14a6e-dabc-42ae-8954-e10f19c53441: Accordions # Accordions
     3bcfa1bb-bcae-4957-b813-c81aa2061bfd: 'Text List Style' # Text List Style
     3c147a0d-440a-4850-b41a-98bf61c16df6: Globals # Globals
-    3e969cc0-bed7-4fd0-93f3-3261062450d8: 'User Upload Icons' # User Upload Icons
     3f041b04-6fce-4165-ab3a-d234dabaa7bd: 'Embed Code' # Embed Code
     3fa40ffc-bcf8-4f2f-9462-19c808265175: 'Multiline Text With Search' # Multiline Text With Search
     4a803a3b-ac9b-4ecc-b439-0815fb18e053: 'Tab Set' # Tab Set
@@ -344,7 +343,6 @@ meta:
     d155be44-8228-40a0-92f8-496642d3e644: 'Layout Settings' # Layout Settings
     d897b42d-3d26-4db5-b105-29c871b31ffb: 'Limited Content' # Limited Content
     dbe6c627-9b3d-4c00-9b60-25f1964d8a29: 'Background Videos' # Background Videos
-    dc77699b-4b92-46d2-bd7c-d70bc8319d04: font-awesome-all # font-awesome-all
     df144842-8cb5-4008-8427-22974b6fe49c: 'Icon Vertical Alignment' # Icon Vertical Alignment
     e2f8e7ee-d666-4bd1-bfe9-ece40a043b3e: Repeater # Repeater
     e3f9e59c-e941-404e-8bc8-b4c57ff28d5c: 'YesNo - Yes' # YesNo - Yes
@@ -365,7 +363,6 @@ meta:
     f4d725e6-48b8-4083-a921-ecc0925a0bff: 'Background Size' # Background Size
     f8bf9322-a174-4828-95a3-9f768c70cdea: 'Device Size - Tab Plus' # Device Size - Tab Plus
     f22d8a3b-9296-4b9a-b338-0d599eaa364a: 'Section to List' # Section to List
-    f162c9c9-8174-4ba1-a691-5b2e30f57c37: Root # Root
     f1350f49-769c-4408-b6aa-b1f6285c818a: 'Image Art Direction' # Image Art Direction
     f4961db5-bd05-4161-8a34-8708af93564c: 'Image Art Direction Adjustment - Frame' # Image Art Direction Adjustment - Frame
     f6807d6f-6a06-4137-8317-a236cec446bd: 'Type Settings' # Type Settings
@@ -564,7 +561,7 @@ plugins:
     edition: standard
     enabled: true
     licenseKey: 9UJLPC9MIB1LFA5H71XO4NFS
-    schemaVersion: 4.0.104
+    schemaVersion: 4.0.111
     settings:
       ajaxTimeout: 10
       alertEmails: null
@@ -669,20 +666,6 @@ plugins:
       useQueueForIntegrations: true
       useQueueForNotifications: true
       validateCustomTemplates: true
-  icon-picker:
-    edition: standard
-    enabled: true
-    licenseKey: U7NRVRB8X8ZMIQ8EQNYZATAA
-    schemaVersion: 1.2.3
-    settings:
-      enableCache: false
-      iconItemSize: 32
-      iconItemSizeLarge: 40
-      iconItemWrapperSize: 56
-      iconItemWrapperSizeLarge: 72
-      iconSetsPath: '@webroot/dist/svg/'
-      iconSetsUrl: '@web/dist/svg/'
-      redactorFieldHandle: icon
   imager-x:
     edition: pro
     enabled: true

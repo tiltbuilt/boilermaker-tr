@@ -82,17 +82,13 @@
 	<div class="topbar bg-{{barColor}}">
 		  
 		<div class="topbar-content w-full px-section-x-base py-section-y-quarter text-{{textColor}}">
-			  {% if alert.icon.value|length %}
+			  {# ICONS: Icon Picker branches replaced with gMacros.faIcon; the field handle is now iconSelect
+			     (Craft's native Icon field; `icon` is reserved in Craft 5). #}
+			  {% if alert.iconSelect %}
 				  <div class="layout">
-					<div class="column hidden md:flex md:col-span-2 text-{{iconColor}} md:justify-center md:items-center">			
+					<div class="column hidden md:flex md:col-span-2 text-{{iconColor}} md:justify-center md:items-center">
 						<div class="notification-bar-icon">
-							{% if alert.icon.type == 'svg' %}
-								{{ alert.icon.inline }}
-							{% elseif alert.icon.type == 'css' %}
-								<i class="{{ alert.icon }}"></i>								
-							{% else %}
-								<svg><use xlink:href="/dist/svg/ui-svg-sprites.svg#{{ alert.icon.value }}"></use></svg>
-							{% endif %}
+							{{ gMacros.faIcon(alert.iconSelect) }}
 						</div>
 					</div>
 					<div class="column col-span-12 text-left @md:col-span-10">

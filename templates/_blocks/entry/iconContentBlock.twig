@@ -83,12 +83,10 @@
 				{% set userIcon = entry.userIcon.eagerly().one() %}
 				{{ svg(userIcon) }}
 			{% else %}
-				{% if entry.icon.type == 'svg' %}
-					{{  entry.icon.inline }}
-				{% elseif entry.icon.type == 'css' %}
-					<i class="{{ entry.icon }}"></i>			
-				{% endif %}
-			{% endif %}			
+				{# ICONS: Icon Picker branches replaced with gMacros.faIcon; field handle is now iconSelect (Craft's
+				   native Icon field; `icon` is reserved in Craft 5). Uploaded SVG icons go in the userIcon field above. #}
+				{{ gMacros.faIcon(entry.iconSelect) }}
+			{% endif %}
 		</div>	
 		{% if entry.blockContent|length %}
 			<div class="{{- contentClasses|join(' ') }} {{ gMacros.typeClasses(entry.typeSettings) -}}">

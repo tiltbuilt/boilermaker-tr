@@ -43,20 +43,61 @@
 {% endmacro entryFooterEmbeds %}
 
 
+{# Icon Rendering #}
+
+{# ICON FIELD OUTPUT (added with the switch from the Icon Picker plugin to Craft's native Icon field)
+   Every template that outputs an icon field value goes through this macro, so the markup lives in one place.
+
+   Craft's Icon field stores only the Font Awesome icon NAME (e.g. "cart-plus"), not a style. Its value is an
+   IconData object: .name, .styles (the styles that icon exists in, from Craft's index) and .set (null for Font
+   Awesome, or the handle of a custom icon set). This macro picks the style class:
+   - Brand icons (styles is just ["brands"]) always get fa-brands; they don't exist in any other style.
+   - Everything else uses `style` (default 'solid'). Pass 'regular', 'light', 'thin' or 'duotone' where a
+     component's design calls for it. If that style isn't available for the icon, it falls back to the first
+     style the icon has, so nothing renders blank.
+   - Custom icon set icons (only if customIconPath / a custom set is added later) are output as inline SVG.
+   It also accepts a plain icon name string, so templates can pass a hard-coded default ('caret-right').
+
+   The <i> classes are rendered by Font Awesome Pro, bundled from npm by Vite (see src/css/app-fontawesome.css).
+   aria-hidden: these icons are decorative (the old kit script added it automatically; the CSS version doesn't),
+   so screen readers skip them. Wrap icon-only links/buttons with a title, aria-label or visually hidden text.
+
+   Usage: {{ gMacros.faIcon(entry.iconSelect) }}
+          {{ gMacros.faIcon(entry.iconSelect, 'light', 'text-2xl') }}
+          {{ gMacros.faIcon(entry.iconSelect ?: 'caret-right') }} #}
+{% macro faIcon(icon, style = 'solid', classes = '') %}
+	{%- if icon -%}
+		{%- set iconSet = icon.set ?? null -%}
+		{%- if iconSet -%}
+			{{ icon.svg|raw }}
+		{%- else -%}
+			{%- set iconName = icon.name ?? icon -%}
+			{%- set iconStyles = icon.styles ?? [] -%}
+			{%- if iconStyles == ['brands'] -%}
+				{%- set iconStyle = 'brands' -%}
+			{%- elseif iconStyles is empty or style in iconStyles -%}
+				{%- set iconStyle = style -%}
+			{%- else -%}
+				{%- set iconStyle = iconStyles|first -%}
+			{%- endif -%}
+			<i class="fa-{{ iconStyle }} fa-{{ iconName }}{{ classes ? ' ' ~ classes }}" aria-hidden="true"></i>
+		{%- endif -%}
+	{%- endif -%}
+{% endmacro faIcon %}
+
+
 {# Social Link Rendering #}
 
 {# Render social icon links #}
+{# ICONS: replaced the Icon Picker type branches (svg / css / sprite) with faIcon. The field is now Craft's native
+   Icon field (handle `iconSelect`; `icon` is a reserved handle in Craft 5). Social icons are almost always brand
+   icons, which faIcon detects automatically. #}
 {% macro socialIconLinks() %}
+  {% import '_macros/globalMacros' as gMacros %}
   {% if companyInfo.socialMediaLinks is defined and companyInfo.socialMediaLinks|length %}
 	{% for socialLink in companyInfo.socialMediaLinks.eagerly().all() %}
 		<a href="{{ socialLink.socialLinkUrl }}" class="social-icon-link" title="{{ socialLink.title }}" target="_blank">
-		{% if  socialLink.icon.type == 'svg' %}
-			{{  socialLink.icon.inline }}
-		{% elseif socialLink.icon.type == 'css' %}
-			<i class="{{ socialLink.icon }}"></i>								
-		{% else %}
-			<svg><use xlink:href="/dist/svg/ui-svg-sprites.svg#{{ socialLink.icon.value }}"></use></svg>
-		{% endif %}
+			{{ gMacros.faIcon(socialLink.iconSelect) }}
 		</a>
 	{% endfor %}
   {% endif %}

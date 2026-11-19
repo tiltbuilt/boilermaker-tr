@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
-  "scripts": {    
+  "scripts": {
     "build": "NODE_ENV=production vite build",
     "dev": "NODE_ENV=dev vite",
     "postinstall": "patch-package"
@@ -19,6 +19,7 @@
     "@alpinejs/collapse": "^3.14.9",
     "@alpinejs/focus": "^3.14.9",
     "@alpinejs/persist": "^3.14.9",
+    "@fortawesome/fontawesome-pro": "^6.7.2",
     "@tailwindcss/vite": "^4.1.11",
     "alpinejs": "^3.14.9",
     "countup.js": "^2.8.0",

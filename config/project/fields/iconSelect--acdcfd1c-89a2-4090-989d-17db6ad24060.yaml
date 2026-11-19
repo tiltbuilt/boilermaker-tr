@@ -1,0 +1,15 @@
+columnSuffix: null
+handle: iconSelect
+instructions: 'Pick a Font Awesome icon. The style (solid, brands, etc.) is set by the template.'
+name: Icon
+searchable: false
+settings:
+  fullGraphqlData: true
+  iconSets:
+    - fontawesome
+  includeProIcons: true
+tip: null
+translationKeyFormat: null
+translationMethod: none
+type: craft\fields\Icon
+warning: null

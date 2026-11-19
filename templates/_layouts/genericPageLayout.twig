@@ -61,10 +61,22 @@
    same domain, or the browser downloads the font twice.
 <link rel="preload" href="/dist/fonts/brother-reg.woff2" as="font" type="font/woff2" crossorigin>
 #}
-{# PERF (LCP/FCP): Added `defer`. Without it this third-party script blocked HTML parsing and rendering until
-   kit.fontawesome.com responded, delaying first paint and LCP on every page. With `defer` it downloads in parallel
-   and runs after parsing. The trade-off is that icons may appear a moment after the rest of the page. #}
-<script src="https://kit.fontawesome.com/d26be30bbd.js" crossorigin="anonymous" defer></script>
+{# ICONS: Font Awesome Pro is now self-hosted (npm package, bundled by Vite) instead of the kit script
+   (kit.fontawesome.com/d26be30bbd.js), so no Font Awesome account ID or token appears in the page or the repo.
+   It's its own stylesheet (src/css/app-fontawesome.css; see vite.config.js) loaded with the "print media" trick:
+   media="print" lets it download in parallel without blocking the first paint, and onload switches it to "all" once
+   it has arrived (like the deferred kit before it, icons can appear a moment after the rest of the page). <noscript>
+   keeps icons working without JavaScript.
+   The <link> is written by hand because craft.vite.script() only handles JS entries: for a CSS-only entry it outputs
+   <script type="module" src="….css">, which browsers refuse to load. craft.vite.entry() gives the built file's URL.
+   In dev (HMR) the dev server serves CSS as a JS module that injects the styles, so script() is right there. #}
+{% if craft.vite.devServerRunning() %}
+	{{craft.vite.script("src/css/app-fontawesome.css")}}
+{% else %}
+	{% set faCssUrl = craft.vite.entry("src/css/app-fontawesome.css") %}
+	<link rel="stylesheet" href="{{ faCssUrl }}" media="print" onload="this.media='all'">
+	<noscript><link rel="stylesheet" href="{{ faCssUrl }}"></noscript>
+{% endif %}
 {{craft.vite.script("src/js/app.js", false)}}
 {% endblock headLinks %}
 

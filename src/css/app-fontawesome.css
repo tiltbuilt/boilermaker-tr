@@ -1,0 +1,32 @@
+/* FONT AWESOME PRO (self-hosted, bundled by Vite)
+ * -----------------------------------------------------------------------------------------------------------------
+ * Replaces the kit script (kit.fontawesome.com/…js) that used to be loaded in templates/_layouts/genericPageLayout.twig.
+ * WHY: The kit was a third-party script plus extra connections to Font Awesome's CDN before any icon could show.
+ * Bundling the CSS means icons come from the site's own domain with the rest of the CSS (cached, compressed and
+ * versioned by Vite), and no Font Awesome credential appears in the page. The npm package needs a token to install;
+ * see .npmrc for where that's set.
+ *
+ * HOW IT WORKS: these are Font Awesome's own webfont stylesheets from @fortawesome/fontawesome-pro (pinned to v6 in
+ * package.json to match the icon names in Craft's Icon field picker). Vite follows their url(../webfonts/…) references
+ * and copies the .woff2 files into web/dist with hashed names.
+ * - fontawesome.css: the base .fa-* rules, icon name → glyph mappings, and helpers (fa-fw, fa-spin, sizes…).
+ * - One file per STYLE. Each style is its own font file (~100-200KB WOFF2). The browser only downloads a style's
+ *   font when a page actually uses an icon in that style, but keep the list to the styles the site uses.
+ *
+ * Styles in use in the boilerplate:
+ * - solid:   the default for the Icon field (gMacros.faIcon) and the modal close button.
+ * - regular: pagination arrows (templates/_partials/_boiler/pagination.twig).
+ * - brands:  social links and any brand icon picked in the Icon field (faIcon detects them automatically).
+ * To use another style (e.g. gMacros.faIcon(entry.iconSelect, 'light')), uncomment its line below.
+ *
+ * Font Awesome's CSS uses font-display: block on purpose. For icons that's the right choice: a fallback font would
+ * show a random letter or box in place of the icon until the font loads.
+ */
+@import '@fortawesome/fontawesome-pro/css/fontawesome.css';
+@import '@fortawesome/fontawesome-pro/css/solid.css';
+@import '@fortawesome/fontawesome-pro/css/regular.css';
+@import '@fortawesome/fontawesome-pro/css/brands.css';
+/* @import '@fortawesome/fontawesome-pro/css/light.css'; */
+/* @import '@fortawesome/fontawesome-pro/css/thin.css'; */
+/* @import '@fortawesome/fontawesome-pro/css/duotone.css'; */
+/* @import '@fortawesome/fontawesome-pro/css/sharp-solid.css'; */
