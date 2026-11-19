@@ -61,8 +61,8 @@
    same domain, or the browser downloads the font twice.
 <link rel="preload" href="/dist/fonts/brother-reg.woff2" as="font" type="font/woff2" crossorigin>
 #}
-{# ICONS: No Font Awesome stylesheet or webfonts are loaded. Font Awesome Pro (npm package, no kit script, so no
-   account ID or token in the page or repo) is output as inline SVG by gMacros.faIcon, from SVG files the build
+{# ICONS: No Font Awesome stylesheet or webfonts are loaded. Font Awesome Free (public npm package, no kit script or
+   token) is output as inline SVG by gMacros.faIcon, from SVG files the build
    packs into web/dist/fa/<style>.json (see fontAwesomeSvgs() in vite.config.js). A page only carries the icons it shows,
    instead of ~500KB+ of fonts and CSS. #}
 {{craft.vite.script("src/js/app.js", false)}}

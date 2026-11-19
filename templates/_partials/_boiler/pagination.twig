@@ -6,7 +6,9 @@
 #}
 
 {# ICONS: the arrows use gMacros.faIcon (inline Font Awesome SVG) instead of <i class="fa-regular …">, since
-   the Font Awesome webfonts are no longer loaded. Same icons and style (regular). #}
+   the Font Awesome webfonts are no longer loaded. They're solid now: the boilerplate uses Font Awesome Free, whose
+   regular style has no arrows, and chevrons-left/right (first/last page) are Pro-only, so those use the free
+   angles-left/right, which look nearly the same. #}
 {% import '_macros/globalMacros' as gMacros %}
 
 {% if pageInfo.totalPages > 1 %}
@@ -15,7 +17,7 @@
 		{# first button #}
 		{% if pageInfo.currentPage != 1 %}
 		<a href="{{ pageInfo.getFirstUrl() }}" title=First Page" class="btn btn-text btn-pagination">
-			{{ gMacros.faIcon('chevrons-left', 'regular') }}
+			{{ gMacros.faIcon('angles-left') }}
 			<span class="pagination-btn-text">First</span>
 		</a>
 		{% endif %}
@@ -23,7 +25,7 @@
 		{# prev button #}
 		{% if pageInfo.getPrevUrl() %}
 			<a href="{{ pageInfo.getPrevUrl() }}" title="Previous Page" class="btn btn-text btn-pagination">
-				{{ gMacros.faIcon('chevron-left', 'regular') }}
+				{{ gMacros.faIcon('chevron-left') }}
 				<span class="pagination-btn-text">Prev</span>
 			</a>
 		{% endif %}
@@ -49,7 +51,7 @@
 		{% if pageInfo.getNextUrl() %}
 			<a href="{{ pageInfo.getNextUrl() }}" title="Next Page" class="btn btn-text btn-pagination">
 				<span class="pagination-btn-text">Next</span>
-				{{ gMacros.faIcon('chevron-right', 'regular') }}
+				{{ gMacros.faIcon('chevron-right') }}
 			</a>
 		{% endif %}
 		
@@ -57,7 +59,7 @@
 		{% if pageInfo.currentPage != pageInfo.totalPages %}
 		<a href="{{ pageInfo.getFirstUrl() }}" title="Previous Page" class="btn btn-text btn-pagination">
 			<span class="pagination-btn-text">Last</span>
-			{{ gMacros.faIcon('chevrons-right', 'regular') }}
+			{{ gMacros.faIcon('angles-right') }}
 		</a>
 		{% endif %}
 	</nav>

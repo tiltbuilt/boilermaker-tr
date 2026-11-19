@@ -9,7 +9,7 @@ settings:
     - fontawesome
     - custom
     - uploads
-  includeProIcons: true
+  includeProIcons: false
 tip: null
 translationKeyFormat: null
 translationMethod: none

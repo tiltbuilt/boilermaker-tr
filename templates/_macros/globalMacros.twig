@@ -66,7 +66,7 @@
    hold every icon in a style (solid 346KB, regular 426KB, brands 117KB + ~56KB CSS) and can't be subset because
    editors choose icons in the CMS. Now the macro inlines just the icon's own SVG (~0.5-1KB), looked up with the
    faSvg() Twig function (iconvolumesvg module) in web/dist/fa/<style>.json. The build packs those files from the
-   Font Awesome Pro npm package, one file per style (fontAwesomeSvgs() in vite.config.js; FA_STYLES there lists the
+   Font Awesome Free npm package, one file per style (fontAwesomeSvgs() in vite.config.js; FA_STYLES there lists the
    styles that are packed). No font or Font Awesome CSS is downloaded.
    If the requested style isn't in the build (or a hard-coded name is a brand icon), it tries solid, then brands;
    if the icon doesn't exist at all, nothing is output.

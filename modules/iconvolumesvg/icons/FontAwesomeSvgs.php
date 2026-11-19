@@ -11,7 +11,7 @@ use Craft;
  * icons it shows. The build packs each style's SVGs into a single file, web/dist/fa/<style>.json (fontAwesomeSvgs()
  * in vite.config.js), instead of ~7,100 separate SVG files in the deploy. This class reads those files.
  *
- * PERFORMANCE: each icon's markup is kept in Craft's data cache, so a style's file (~2.5MB) is only read and decoded
+ * PERFORMANCE: each icon's markup is kept in Craft's data cache, so a style's file (Free: up to ~1.2MB) is only read and decoded
  * when an icon isn't cached yet, and then at most once per request. The cache key includes the data file's modified
  * time, so a new build (e.g. after a Font Awesome update) is picked up automatically. In production Blitz caches whole
  * pages on top of this.

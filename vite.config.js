@@ -10,23 +10,32 @@ import ViteRestart from 'vite-plugin-restart';
 /* ICONS: FONT AWESOME AS INLINE SVG
  * Font Awesome icons are output as inline SVG by gMacros.faIcon (templates/_macros/globalMacros.twig) instead of
  * the webfonts. WHY: icon names are picked by editors in the CMS, so the fonts can't be subset to the icons a site
- * uses, and each font holds every icon in its style (solid 346KB, regular 426KB, brands 117KB, plus ~56KB of CSS).
- * Inline SVG costs ~0.5-1KB per icon actually shown, and nothing extra to download.
+ * uses, and each font holds every icon in its style (Pro: solid 346KB, regular 426KB, brands 117KB, plus ~56KB of
+ * CSS). Inline SVG costs ~0.5-1KB per icon actually shown, and nothing extra to download.
  *
- * This plugin packs Font Awesome's own per-icon SVG files from the npm package (@fortawesome/fontawesome-pro/svgs)
+ * FONT AWESOME FREE: the boilerplate uses the free edition (1,402 solid, 163 regular, 495 brands icons; all brand
+ * icons are free). It installs from the public npm registry (no token), and the packed data files are ~1.6MB in total
+ * instead of ~5.5MB for Pro. The Icon field's "Include Pro icons" setting is off so editors only see icons that exist
+ * here. To use Pro on a project, see the note in .npmrc and change FA_PACKAGE below.
+ *
+ * This plugin packs Font Awesome's own per-icon SVG files from the npm package (<FA_PACKAGE>/svgs)
  * into ONE data file per style, web/dist/fa/<style>.json ({ "house": "<svg …>…</svg>", … }), at the end of every
  * production build. The iconvolumesvg module reads it on the server (modules/iconvolumesvg/icons/FontAwesomeSvgs.php,
  * the faSvg() Twig function used by faIcon) and caches each icon.
  * WHY one file per style: copying one SVG file per icon meant ~7,100 files in every deploy; this is 3.
  * WHY web/dist: it's build output (gitignored) that Servd's build step (`npm run build`) is documented to include in
- * the deployed bundle. It's public like any built asset, but nothing links to it (and the Pro webfonts this replaces
+ * the deployed bundle. It's public like any built asset, but nothing links to it (and the webfonts this replaces
  * were public too). The Vite dev server doesn't run this; the DDEV post-start hook builds before starting HMR, and
  * `ddev perf` / `npm run build` refresh it.
- * - FA_STYLES: only these styles are packed (~2.5MB per full style; brands ~0.4MB). To use another style in a
- *   template (e.g. gMacros.faIcon(icon, 'light')), add it here. If a style isn't packed, faIcon falls back to solid,
- *   then brands. Duotone styles also need a little CSS for the secondary layer (.fa-secondary opacity).
- * - The license comment in each SVG is removed to keep the inlined markup small; the Font Awesome Pro license
- *   doesn't require attribution (node_modules/@fortawesome/fontawesome-pro/LICENSE.txt). */
+ * - FA_STYLES: only these styles are packed. Free only has solid, regular and brands. With Pro, other styles (light,
+ *   thin, duotone…) can be added for templates that ask for them (e.g. gMacros.faIcon(icon, 'light')); if a style
+ *   isn't packed, or an icon isn't in it, faIcon falls back to solid, then brands. Duotone also needs a little CSS
+ *   for the secondary layer (.fa-secondary opacity).
+ * - LICENSE: each SVG keeps its embedded "<!--! Font Awesome Free … License … -->" comment, so it is output with
+ *   every inlined icon. Font Awesome Free's icons are CC BY 4.0, which requires attribution, and Font Awesome's
+ *   guidance is that this embedded comment is sufficient. (It's ~170 bytes per icon and compresses well; the Pro
+ *   setup stripped it because the Pro license doesn't require attribution. Keep it with Free.) */
+const FA_PACKAGE = '@fortawesome/fontawesome-free';
 const FA_STYLES = ['solid', 'regular', 'brands'];
 
 function fontAwesomeSvgs() {
@@ -34,7 +43,7 @@ function fontAwesomeSvgs() {
 		name: 'fontawesome-svgs',
 		apply: 'build',
 		writeBundle() {
-			const source = path.resolve(__dirname, 'node_modules/@fortawesome/fontawesome-pro/svgs');
+			const source = path.resolve(__dirname, 'node_modules', FA_PACKAGE, 'svgs');
 			const dest = path.resolve(__dirname, 'web/dist/fa');
 			fs.mkdirSync(dest, { recursive: true });
 			for (const style of FA_STYLES) {
@@ -42,9 +51,8 @@ function fontAwesomeSvgs() {
 				const icons = {};
 				for (const file of fs.readdirSync(from)) {
 					if (!file.endsWith('.svg')) continue;
-					icons[file.slice(0, -4)] = fs.readFileSync(path.join(from, file), 'utf8')
-						.replace(/<!--[\s\S]*?-->/g, '')
-						.trim();
+					// The license comment is kept on purpose (attribution, see LICENSE above)
+					icons[file.slice(0, -4)] = fs.readFileSync(path.join(from, file), 'utf8').trim();
 				}
 				fs.writeFileSync(path.join(dest, `${style}.json`), JSON.stringify(icons));
 			}
