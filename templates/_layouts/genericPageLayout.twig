@@ -70,12 +70,9 @@
 
 {# -- Any CSS that should be included before </head> -- #}
 {% block headCss %}
-	<style>
-		@view-transition {
-			navigation: auto;
-		}
-	</style>
-	
+	{# PAGE TRANSITIONS: the inline `@view-transition { navigation: auto }` that was here moved to
+	   src/css/page-transitions.css, with the transition animation, inside a prefers-reduced-motion check (an inline
+	   copy here would turn transitions on even for people who've asked for reduced motion). #}
 {% endblock headCss %}
 
 {# -- Page body -- #}
@@ -101,17 +98,12 @@
 				{{ block('pageContent') }}
 			{% endif %}
 		</main>
-		{# TRANSITIONS: the footer sits in a stable #page-footer container so the Curtains page transitions in
-		   src/js/app.js can swap it along with #main. Before, only #main was swapped, so the footer from the first
-		   page stayed on screen; pages that hide it (entry.showPageFooter) or render something different there
-		   (e.g. a form) didn't update. The container is always output (empty when there's no footer) so it can be
-		   swapped either way. `contents` (display: contents) keeps it out of the layout: the footer remains a direct
-		   flex item of #page-wrapper (app-base.css), exactly as before. #}
-		<div id="page-footer" class="contents">
+		{# PAGE TRANSITIONS: the #page-footer wrapper that was here only existed so the Curtains JS could swap the
+		   footer during its AJAX transitions. Transitions are now CSS view transitions between normal page loads
+		   (src/css/page-transitions.css), so every page renders its own footer and the wrapper was removed. #}
 		{% if block('pageFooter') is defined %}
 			{{ block('pageFooter') }}
 		{% endif %}
-		</div>
 	</div>
 	
 	{% block modalContent %}				

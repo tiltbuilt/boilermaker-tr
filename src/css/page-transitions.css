@@ -1,0 +1,89 @@
+/* PAGE TRANSITIONS (CSS cross-document view transitions)
+ * -----------------------------------------------------------------------------------------------------------------
+ * Replaces the Motion+ Curtains transitions, which intercepted link clicks, fetched the next page with JavaScript,
+ * swapped #main and then had to re-create everything a normal page load does (SEO/head tags, analytics page views,
+ * body attributes, Formie's script, footer, re-running scripts…). Now every link is a normal page load, and the
+ * browser animates between the old and new page by itself. Nothing in app.js is involved.
+ *
+ * HOW IT WORKS
+ * - `@view-transition { navigation: auto }` (on both pages, since this file is in app.css) opts same-origin
+ *   navigations into a view transition: links, form posts that redirect, and back/forward.
+ * - The browser keeps a snapshot of the old page (::view-transition-old(root)), loads the new page, then animates
+ *   between the snapshot and the new page (::view-transition-new(root)) using the keyframes below.
+ * - Browsers without support (currently Firefox) just navigate normally, with no transition. Nothing breaks.
+ * - With "reduce motion" turned on in the OS, there's no transition (the whole block is inside the media query).
+ *
+ * THIS TRANSITION: recreates the previous Curtains `wipe({ direction: "left", angle: 12 })`, 0.4s per half:
+ * a colored panel with a 12° slanted edge sweeps in from the right, covering the old page (cover), then keeps
+ * going left off the screen, uncovering the new page (reveal). There's no real panel element: the panel color
+ * is the transition's backdrop (::view-transition), and each snapshot is clipped by a moving slanted edge.
+ *   - cover:  the old page is clipped to the area LEFT of the panel's leading edge, which moves right → left.
+ *   - reveal: the new page is shown only to the RIGHT of the panel's trailing edge, which moves right → left,
+ *             starting when the cover finishes (animation-delay).
+ * One difference from Curtains: it covered the old page while the next page was still downloading. A view
+ * transition starts once the new page is ready to show, so both halves play after the click has loaded.
+ *
+ * CUSTOMIZING (per project): this is plain CSS, so swap in any animation. Change the color with
+ * --color-page-transition-bg (app-theme-project.css), the speed with --page-transition-half (each half), the
+ * slant with --page-transition-slant, or replace the two keyframes and the ::view-transition-* rules entirely,
+ * e.g. for a simple cross-fade, delete the ::view-transition-* rules below (the browser default is a cross-fade).
+ *
+ * THE SLANT: --page-transition-slant is how far right the bottom of the edge sits from its top (like the Curtains
+ * panel's skewX(12deg)): tan(12°) ≈ 0.2126 × the viewport height = 21.26vh. Each half moves the edge from
+ * "top at the right edge of the screen" (nothing covered yet) to "bottom at the left edge" (everything covered),
+ * so the slanted edge fully enters and fully clears the screen.
+ */
+
+@media (prefers-reduced-motion: no-preference) {
+
+  @view-transition {
+    navigation: auto;
+  }
+
+  :root {
+    --page-transition-half: 0.4s;
+    --page-transition-ease: cubic-bezier(0.65, 0, 0.35, 1);
+    --page-transition-slant: 21.26vh;
+  }
+
+  /* The "panel": whatever isn't covered by a page snapshot shows this color */
+  ::view-transition {
+    background-color: var(--color-page-transition-bg);
+  }
+
+  /* Keep the snapshots fully opaque (the browser default cross-fades them) */
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    mix-blend-mode: normal;
+  }
+
+  /* Cover: the panel's leading edge moves from just past the right side to just past the left side */
+  ::view-transition-old(root) {
+    animation: page-transition-cover var(--page-transition-half) var(--page-transition-ease) both;
+  }
+
+  /* Reveal: starts when the cover ends; the panel's trailing edge sweeps the same way */
+  ::view-transition-new(root) {
+    animation: page-transition-reveal var(--page-transition-half) var(--page-transition-ease) var(--page-transition-half) both;
+  }
+}
+
+/* Old page: visible LEFT of the edge (points: top-left, edge top, edge bottom, bottom-left) */
+@keyframes page-transition-cover {
+  from {
+    clip-path: polygon(0 0, 100% 0, calc(100% + var(--page-transition-slant)) 100%, 0 100%);
+  }
+  to {
+    clip-path: polygon(0 0, calc(0% - var(--page-transition-slant)) 0, 0% 100%, 0 100%);
+  }
+}
+
+/* New page: visible RIGHT of the edge (points: edge top, top-right, bottom-right, edge bottom) */
+@keyframes page-transition-reveal {
+  from {
+    clip-path: polygon(100% 0, 100% 0, 100% 100%, calc(100% + var(--page-transition-slant)) 100%);
+  }
+  to {
+    clip-path: polygon(calc(0% - var(--page-transition-slant)) 0, 100% 0, 100% 100%, 0% 100%);
+  }
+}

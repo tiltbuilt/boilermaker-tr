@@ -31,8 +31,9 @@
 	--color-form-error-block-text: var(--color-white);
 	--color-form-error-block-bg: var(--color-red-700);
 
-	/* CURTAINS TRANSITIONS */
-	--color-curtains-wipe-bg: var(--color-red-700);
+	/* PAGE TRANSITIONS: color of the wipe panel between pages (src/css/page-transitions.css). Renamed from
+	   --color-curtains-wipe-bg when the Curtains JS was replaced by CSS view transitions. */
+	--color-page-transition-bg: var(--color-red-700);
 }
 
 

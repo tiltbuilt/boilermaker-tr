@@ -57,32 +57,8 @@
 		margin-top: var(--spacing-base);
 	}
 
-  /* PAGE TRANSITION STYLES */
+  /* PAGE TRANSITIONS: moved to src/css/page-transitions.css (CSS view transitions; replaces the Curtains JS and
+     its .motion-curtain styles that used to be here). */
 
-  /* NON-CURTAINS TRANSITIONS */
-
-/*
-  @view-transition {
-    navigation: auto;
-  }
-
-  ::view-transition-old(root) {
-    animation: fadeslide-out 0.4s ease-in-out;
-  }
-  ::view-transition-new(root) {
-    animation: fadeslide-in 0.4s ease-in-out;
-  }
-  ::view-transition-old(root),
-  ::view-transition-new(root) {
-    mix-blend-mode: normal;
-  }
-*/
-
-}
-
-/* CURTAINS TRANSITIONS */
- 
-.motion-curtain {
-  background-color: var(--color-curtains-wipe-bg);
 }
   
