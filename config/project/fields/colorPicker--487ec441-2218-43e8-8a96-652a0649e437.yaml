@@ -1,25 +1,16 @@
 columnSuffix: null
 handle: colorPicker
-instructions: null
+instructions: 'Leave empty (or clear it) to keep the default color.'
 name: 'Color Picker'
 searchable: false
 settings:
+  columns: 3
   customOptions: false
+  iconSize: medium
+  imageFit: cover
+  imageSize: auto
+  optionSource: local
   options:
-    -
-      __assoc__:
-        -
-          - label
-          - 'Default (No Change)'
-        -
-          - value
-          - ''
-        -
-          - cssColour
-          - ''
-        -
-          - default
-          - '1'
     -
       __assoc__:
         -
@@ -29,11 +20,8 @@ settings:
           - value
           - transparent
         -
-          - cssColour
-          - ''
-        -
           - default
-          - ''
+          - false
     -
       __assoc__:
         -
@@ -43,11 +31,18 @@ settings:
           - value
           - white
         -
-          - cssColour
-          - FFF
-        -
           - default
-          - ''
+          - false
+        -
+          - surface
+          -
+            __assoc__:
+              -
+                - mode
+                - solid
+              -
+                - value
+                - '#ffffff'
     -
       __assoc__:
         -
@@ -57,11 +52,18 @@ settings:
           - value
           - black
         -
-          - cssColour
-          - '000'
-        -
           - default
-          - ''
+          - false
+        -
+          - surface
+          -
+            __assoc__:
+              -
+                - mode
+                - solid
+              -
+                - value
+                - '#000000'
     -
       __assoc__:
         -
@@ -71,12 +73,23 @@ settings:
           - value
           - red-700
         -
-          - cssColour
-          - FF0000
-        -
           - default
-          - ''
-  placeholderText: 'Select an option'
+          - false
+        -
+          - surface
+          -
+            __assoc__:
+              -
+                - mode
+                - solid
+              -
+                - value
+                - '#ef4444'
+  presentation: swatch
+  projectSet: null
+  showClearButton: true
+tip: null
 translationKeyFormat: null
 translationMethod: none
-type: verbb\buttonbox\fields\Colours
+type: verbb\buttonbox\fields\VisualChoice
+warning: null
