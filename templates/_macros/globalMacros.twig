@@ -55,7 +55,8 @@
    - Everything else uses `style` (default 'solid'). Pass 'regular', 'light', 'thin' or 'duotone' where a
      component's design calls for it. If that style isn't available for the icon, it falls back to the first
      style the icon has, so nothing renders blank.
-   - Custom icon set icons (only if customIconPath / a custom set is added later) are output as inline SVG.
+   - Icons from the "Custom" set (SVG files in src/public/svg, see customIconPath in config/general.php) are output
+     as inline SVG in a .icon-svg wrapper. `style` doesn't apply to them; `classes` goes on the wrapper.
    It also accepts a plain icon name string, so templates can pass a hard-coded default ('caret-right').
 
    The <i> classes are rendered by Font Awesome Pro, bundled from npm by Vite (see src/css/app-fontawesome.css).
@@ -69,7 +70,14 @@
 	{%- if icon -%}
 		{%- set iconSet = icon.set ?? null -%}
 		{%- if iconSet -%}
-			{{ icon.svg|raw }}
+			{# Custom / uploaded set: inline SVG. Craft sanitizes it, removes <title> and marks it aria-hidden.
+			   The .icon-svg wrapper (app-components-global.css) sizes it like a Font Awesome icon (1em, text color)
+			   and takes `classes`, so the same sizing classes work for both kinds of icon. #}
+			{#- If the file was renamed or deleted (Custom folder or Icons volume), svg is null: output nothing. -#}
+			{%- set iconSvg = icon.svg -%}
+			{%- if iconSvg -%}
+				<span class="icon-svg{{ classes ? ' ' ~ classes }}">{{ iconSvg|raw }}</span>
+			{%- endif -%}
 		{%- else -%}
 			{%- set iconName = icon.name ?? icon -%}
 			{%- set iconStyles = icon.styles ?? [] -%}

@@ -1,12 +1,14 @@
 columnSuffix: null
 handle: iconSelect
-instructions: 'Pick a Font Awesome icon. The style (solid, brands, etc.) is set by the template.'
+instructions: 'Pick a Font Awesome icon, a project icon (Custom), or an SVG uploaded to the Icons volume (Uploaded Icons). Font Awesome styles (solid, brands, etc.) are set by the template.'
 name: Icon
 searchable: false
 settings:
   fullGraphqlData: true
   iconSets:
     - fontawesome
+    - custom
+    - uploads
   includeProIcons: true
 tip: null
 translationKeyFormat: null

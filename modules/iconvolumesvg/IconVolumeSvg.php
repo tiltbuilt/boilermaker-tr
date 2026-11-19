@@ -7,6 +7,9 @@ use yii\base\Module as BaseModule;
 use craft\elements\Asset;
 use craft\events\ModelEvent; // Changed to ModelEvent
 use craft\events\GenerateTransformEvent; // Import the transform event class
+use craft\events\RegisterIconSetsEvent; // ICONS: for registering the Uploaded Icons set
+use craft\services\Icons; // ICONS: the service that collects icon sets for the Icon field
+use modules\iconvolumesvg\icons\VolumeIconSet; // ICONS: icon set backed by the Icons volume
 use yii\base\Event;
 
 /**
@@ -56,6 +59,23 @@ class IconVolumeSvg extends BaseModule
                         $event->isValid = false;
                     }
                 }
+            }
+        );
+
+        // ICONS: Offer the SVGs uploaded to the Icons volume as an "Uploaded Icons" set in Craft's native Icon field,
+        // next to Font Awesome and the "Custom" set (src/public/svg). Stored values look like `uploads:client-logo`.
+        // The set reads the volume through Craft's filesystem layer, so it works with cloud storage (Servd) too.
+        // How it works is explained in icons/VolumeIconSet.php. To offer it in a field, tick "Uploaded Icons"
+        // under the field's Icon Sets setting (the boilerplate's Icon field has it on).
+        Event::on(
+            Icons::class,
+            Icons::EVENT_REGISTER_ICON_SETS,
+            function (RegisterIconSetsEvent $event) {
+                $event->iconSets[] = new VolumeIconSet([
+                    'handle' => 'uploads',
+                    'name' => 'Uploaded Icons',
+                    'volumeHandle' => 'icons', // same volume the SVG-only upload rule above targets
+                ]);
             }
         );
 

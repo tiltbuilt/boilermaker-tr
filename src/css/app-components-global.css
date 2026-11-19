@@ -135,8 +135,30 @@
     }
 
     
-    /* NOTIFICATION BAR */ 
-    .notification-bar-icon svg, .notification-bar-icon i {  
+    /* CUSTOM SVG ICONS (Icon field "Custom" set: SVG files in src/public/svg, output inline by gMacros.faIcon)
+       Makes an inline SVG icon behave like a Font Awesome <i>: sized by the surrounding font-size (1em square),
+       sitting on the text baseline the same way FA does (-0.125em), and colored by the text color.
+       - The span wrapper is what receives faIcon's `classes`, so sizing utilities work the same for both kinds.
+       - fill: currentColor is set on the <svg> and inherited, so it only colors shapes that don't have their own
+         fill. Single-color icons follow the text color; multi-color SVGs keep their colors. */
+    .icon-svg {
+        display: inline-block;
+        width: 1em;
+        height: 1em;
+        line-height: 1;
+        vertical-align: -0.125em;
+    }
+    .icon-svg svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+        fill: currentColor;
+    }
+
+    /* NOTIFICATION BAR */
+    /* .icon-svg added so custom SVG icons get the same size as Font Awesome icons here (it sets font-size, and the
+       custom icon wrapper is sized in em). */
+    .notification-bar-icon svg, .notification-bar-icon i, .notification-bar-icon .icon-svg {
         display: block;
         margin-left: auto;
         margin-right: auto;
