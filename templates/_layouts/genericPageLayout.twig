@@ -61,22 +61,10 @@
    same domain, or the browser downloads the font twice.
 <link rel="preload" href="/dist/fonts/brother-reg.woff2" as="font" type="font/woff2" crossorigin>
 #}
-{# ICONS: Font Awesome Pro is now self-hosted (npm package, bundled by Vite) instead of the kit script
-   (kit.fontawesome.com/d26be30bbd.js), so no Font Awesome account ID or token appears in the page or the repo.
-   It's its own stylesheet (src/css/app-fontawesome.css; see vite.config.js) loaded with the "print media" trick:
-   media="print" lets it download in parallel without blocking the first paint, and onload switches it to "all" once
-   it has arrived (like the deferred kit before it, icons can appear a moment after the rest of the page). <noscript>
-   keeps icons working without JavaScript.
-   The <link> is written by hand because craft.vite.script() only handles JS entries: for a CSS-only entry it outputs
-   <script type="module" src="….css">, which browsers refuse to load. craft.vite.entry() gives the built file's URL.
-   In dev (HMR) the dev server serves CSS as a JS module that injects the styles, so script() is right there. #}
-{% if craft.vite.devServerRunning() %}
-	{{craft.vite.script("src/css/app-fontawesome.css")}}
-{% else %}
-	{% set faCssUrl = craft.vite.entry("src/css/app-fontawesome.css") %}
-	<link rel="stylesheet" href="{{ faCssUrl }}" media="print" onload="this.media='all'">
-	<noscript><link rel="stylesheet" href="{{ faCssUrl }}"></noscript>
-{% endif %}
+{# ICONS: No Font Awesome stylesheet or webfonts are loaded. Font Awesome Pro (npm package, no kit script, so no
+   account ID or token in the page or repo) is output as inline SVG by gMacros.faIcon, from SVG files the build
+   packs into web/dist/fa/<style>.json (see fontAwesomeSvgs() in vite.config.js). A page only carries the icons it shows,
+   instead of ~500KB+ of fonts and CSS. #}
 {{craft.vite.script("src/js/app.js", false)}}
 {% endblock headLinks %}
 
@@ -144,8 +132,10 @@
 			<div x-show="$store.contentModal.on" x-transition.opacity class="modal-overlay"></div>
 			
 			<!-- close button -->
-			<button id="btn-modal-close" class="modal-close" type="button" x-show="$store.contentModal.on" x-on:click="$store.contentModal.close()">			  
-				<i class="fa-solid fa-xmark"></i>
+			{# ICONS: inline Font Awesome SVG via gMacros.faIcon instead of <i class="fa-solid fa-xmark"> (the webfonts
+			   are no longer loaded). aria-label added: the icon is aria-hidden and the button has no text. #}
+			<button id="btn-modal-close" class="modal-close" type="button" aria-label="Close" x-show="$store.contentModal.on" x-on:click="$store.contentModal.close()">
+				{{ gMacros.faIcon('xmark') }}
 			</button>
 		
 			<!-- Panel -->

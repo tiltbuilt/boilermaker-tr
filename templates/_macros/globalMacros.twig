@@ -50,18 +50,30 @@
 
    Craft's Icon field stores only the Font Awesome icon NAME (e.g. "cart-plus"), not a style. Its value is an
    IconData object: .name, .styles (the styles that icon exists in, from Craft's index) and .set (null for Font
-   Awesome, or the handle of a custom icon set). This macro picks the style class:
-   - Brand icons (styles is just ["brands"]) always get fa-brands; they don't exist in any other style.
+   Awesome, or the handle of a custom icon set). This macro picks the style:
+   - Brand icons (styles is just ["brands"]) always use brands; they don't exist in any other style.
    - Everything else uses `style` (default 'solid'). Pass 'regular', 'light', 'thin' or 'duotone' where a
      component's design calls for it. If that style isn't available for the icon, it falls back to the first
      style the icon has, so nothing renders blank.
-   - Icons from the "Custom" set (SVG files in src/public/svg, see customIconPath in config/general.php) are output
-     as inline SVG in a .icon-svg wrapper. `style` doesn't apply to them; `classes` goes on the wrapper.
-   It also accepts a plain icon name string, so templates can pass a hard-coded default ('caret-right').
+   - Icons from the "Custom" set (SVG files in src/public/svg, see customIconPath in config/general.php) and the
+     "Uploaded Icons" set (Icons volume) are output from Craft's own SVG for them. `style` doesn't apply to them.
+   It also accepts a plain icon name string, so templates can pass a hard-coded icon ('caret-right').
 
-   The <i> classes are rendered by Font Awesome Pro, bundled from npm by Vite (see src/css/app-fontawesome.css).
-   aria-hidden: these icons are decorative (the old kit script added it automatically; the CSS version doesn't),
-   so screen readers skip them. Wrap icon-only links/buttons with a title, aria-label or visually hidden text.
+   ALL icons are output as inline SVG in a .icon-svg wrapper (app-components-global.css: sized by the surrounding
+   font-size, colored by the text color), and `classes` goes on the wrapper, so sizing classes work the same for
+   every kind of icon.
+   PERF: Font Awesome icons used to be <i class="fa-solid fa-…"> rendered by the Font Awesome webfonts. Those fonts
+   hold every icon in a style (solid 346KB, regular 426KB, brands 117KB + ~56KB CSS) and can't be subset because
+   editors choose icons in the CMS. Now the macro inlines just the icon's own SVG (~0.5-1KB), looked up with the
+   faSvg() Twig function (iconvolumesvg module) in web/dist/fa/<style>.json. The build packs those files from the
+   Font Awesome Pro npm package, one file per style (fontAwesomeSvgs() in vite.config.js; FA_STYLES there lists the
+   styles that are packed). No font or Font Awesome CSS is downloaded.
+   If the requested style isn't in the build (or a hard-coded name is a brand icon), it tries solid, then brands;
+   if the icon doesn't exist at all, nothing is output.
+   Font Awesome's CSS helper classes (fa-spin, fa-fw, fa-rotate-90…) are no longer available; add CSS if needed.
+
+   aria-hidden: these icons are decorative, so screen readers skip them. Wrap icon-only links/buttons with a title,
+   aria-label or visually hidden text.
 
    Usage: {{ gMacros.faIcon(entry.iconSelect) }}
           {{ gMacros.faIcon(entry.iconSelect, 'light', 'text-2xl') }}
@@ -88,7 +100,14 @@
 			{%- else -%}
 				{%- set iconStyle = iconStyles|first -%}
 			{%- endif -%}
-			<i class="fa-{{ iconStyle }} fa-{{ iconName }}{{ classes ? ' ' ~ classes }}" aria-hidden="true"></i>
+			{#- faSvg() (iconvolumesvg module, icons/FontAwesomeSvgs.php) returns the icon's SVG from the packed
+			    per-style data files in web/dist/fa, trying this style, then solid, then brands, and '' if the icon
+			    doesn't exist. It only accepts plain icon names and caches each icon. -#}
+			{%- set iconMarkup = faSvg(iconName, iconStyle) -%}
+			{%- if iconMarkup -%}
+				{#- .icon-fa: Font Awesome icons keep their own width (some are wider than tall), like the font did. -#}
+				<span class="icon-svg icon-fa{{ classes ? ' ' ~ classes }}">{{ iconMarkup|attr({'aria-hidden': 'true', 'focusable': 'false'}) }}</span>
+			{%- endif -%}
 		{%- endif -%}
 	{%- endif -%}
 {% endmacro faIcon %}

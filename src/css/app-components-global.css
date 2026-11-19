@@ -73,7 +73,8 @@
         flex-wrap: nowrap;
         margin-inline: var(--spacing-half);
         
-        i {
+        /* .icon-svg added: icons are inline SVG in that wrapper now (gMacros.faIcon), sized from its font-size */
+        i, .icon-svg {
             display: block;
             font-size: 60%;
             margin-left: 0.5em;
@@ -156,6 +157,13 @@
         width: 1em;
         height: 1em;
         fill: currentColor;
+    }
+    /* Font Awesome icons (gMacros.faIcon inlines them as SVG instead of using the webfonts): 1em tall and as wide as
+       the icon's own proportions (from its viewBox), the way the font glyphs were. Component rules that set an
+       explicit width and height still win and center the icon in that box. */
+    .icon-fa svg {
+        width: auto;
+        overflow: visible;
     }
 
     /* NOTIFICATION BAR */

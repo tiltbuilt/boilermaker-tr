@@ -10,6 +10,7 @@ use craft\events\GenerateTransformEvent; // Import the transform event class
 use craft\events\RegisterIconSetsEvent; // ICONS: for registering the Uploaded Icons set
 use craft\services\Icons; // ICONS: the service that collects icon sets for the Icon field
 use modules\iconvolumesvg\icons\VolumeIconSet; // ICONS: icon set backed by the Icons volume
+use modules\iconvolumesvg\twig\FontAwesomeTwigExtension; // ICONS: faSvg() Twig function for inline Font Awesome SVGs
 use yii\base\Event;
 
 /**
@@ -61,6 +62,10 @@ class IconVolumeSvg extends BaseModule
                 }
             }
         );
+
+        // ICONS: faSvg(name, style) for Twig: inline Font Awesome SVG markup from the packed per-style data files the
+        // build writes to web/dist/fa (see icons/FontAwesomeSvgs.php). gMacros.faIcon uses it.
+        Craft::$app->getView()->registerTwigExtension(new FontAwesomeTwigExtension());
 
         // ICONS: Offer the SVGs uploaded to the Icons volume as an "Uploaded Icons" set in Craft's native Icon field,
         // next to Font Awesome and the "Custom" set (src/public/svg). Stored values look like `uploads:client-logo`.
