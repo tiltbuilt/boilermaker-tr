@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+
+## Description: Performance-test mode: stop the Vite dev server (HMR) and serve a fresh production build
+## Usage: perf
+## Example: "ddev perf"
+
+# -----------------------------------------------------------------------------------------------------------------
+# WHAT THIS IS
+# A DDEV custom command. Any executable file in .ddev/commands/web/ becomes `ddev <filename>` and runs INSIDE the
+# web container (as if you ran `ddev exec`), from the project root (/var/www/html). The "## Description/Usage/
+# Example" lines above are read by DDEV for `ddev help perf` / `ddev --help`.
+#
+# WHY IT EXISTS
+# Lighthouse and LCP numbers taken with the Vite dev server running are meaningless: Vite serves dozens of
+# unbundled, unminified modules, injects the CSS with JavaScript after the page loads (late first paint + layout
+# shift), and skips code splitting. To measure what production actually ships, the dev server has to be off and the
+# site has to load the built files from web/dist.
+#
+# HOW THE SWITCH WORKS
+# config/vite.php has `checkDevServer => true`. On every request craft-vite pings the dev server
+# (http://localhost:3000). If it answers, script/CSS tags point at the dev server; if not, craft-vite falls back to
+# web/dist/.vite/manifest.json and outputs the built, hashed files. So "switching modes" is simply: stop Vite,
+# then make sure web/dist is fresh. No config or .env change is needed.
+#
+# To go back to normal (HMR) development, run `ddev hmr`.
+# -----------------------------------------------------------------------------------------------------------------
+
+set -e  # Stop at the first failing step (e.g. a build error) instead of carrying on with stale files.
+
+# 1) Stop the Vite dev server if it is running.
+#    The post-start hook in .ddev/config.yaml starts it with `npm run dev`, which runs `node .../.bin/vite`.
+#    `pkill -f` matches against the full command line, so this targets only the dev server process.
+#    The pattern "bin/vite$" means the command line ENDS with the vite binary, i.e. no arguments; `vite build`
+#    has the argument "build" so it would never match (not that one is running at this point).
+#    `|| true` keeps `set -e` from aborting when nothing matched (Vite was already stopped).
+#    NOTE: if the dev server was started by `ddev start` in a terminal, that terminal is attached to it (the hook
+#    runs in the foreground); stopping Vite here also lets that `ddev start` finish. The site keeps running.
+if pkill -f "node_modules/.bin/vite$"; then
+	echo "✓ Stopped the Vite dev server (HMR)."
+	sleep 1  # Give it a moment to release port 3000 so craft-vite's next check sees it as down.
+else
+	echo "• Vite dev server was not running."
+fi
+
+# 2) Build the production assets into web/dist (same command the post-start hook runs first).
+#    Needed every time: web/dist is only as fresh as the last build, and any template or CSS edit made while HMR was
+#    on (e.g. new Tailwind classes) is not in it yet.
+echo "• Building production assets…"
+npm run build
+
+# 3) Clear caches that could still reference the old mode or the old file hashes.
+#    - vite-file-cache: craft-vite caches the contents of manifest.json. Each build produces new hashed filenames
+#      (app-XXXX.js), so a stale cached manifest would point at files that no longer exist.
+#    - blitz: if Blitz static caching is on locally, a page cached while HMR was running still contains
+#      <script src="…:3000/…"> tags. Clearing makes the next request render with the built files.
+#    `|| true` so a missing cache type (e.g. Blitz not installed on a project) doesn't fail the whole command.
+php craft clear-caches/vite-file-cache || true
+php craft clear-caches/blitz || true
+
+echo ""
+echo "✓ Performance mode: the site is now serving the production build from web/dist."
+echo "  Remember: template/CSS changes won't show until you run 'ddev perf' again (it rebuilds)."
+echo "  Run 'ddev hmr' to go back to the dev server with hot reloading."
