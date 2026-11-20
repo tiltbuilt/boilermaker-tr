@@ -1,6 +1,9 @@
 import {defineConfig} from 'vite';
 import tailwindcss from '@tailwindcss/vite';
-//import critical from 'rollup-plugin-critical';
+// CRITICAL CSS: the commented-out rollup-plugin-critical import that was here is replaced by `ddev critical`
+// (scripts/critical-css.mjs), which needs the running Craft site to render pages, so it can't run inside this build.
+// criticalCssCheck() below only checks that the committed critical CSS still matches the CSS being built.
+import crypto from 'crypto';
 import manifestSRI from 'vite-plugin-manifest-sri';
 import path from 'path';
 import fs from 'fs';
@@ -60,6 +63,39 @@ function fontAwesomeSvgs() {
 	};
 }
 
+/* CRITICAL CSS: STALENESS CHECK
+ * Each file in src/public/critical/ records a hash of the app CSS it was generated from (`source-css-sha1:` in its
+ * header comment, written by scripts/critical-css.mjs). On every production build this compares that hash with the
+ * app CSS just built and prints a warning when they differ, i.e. the CSS changed since `ddev critical` was last run.
+ * It never fails the build: out-of-date critical CSS only risks a brief unstyled flash above the fold until the full
+ * stylesheet loads. Hashes compare the minified build output, so the check works the same on Servd as locally.
+ */
+function criticalCssCheck() {
+	const criticalDir = path.resolve(__dirname, 'src/public/critical');
+	return {
+		name: 'critical-css-check',
+		apply: 'build',
+		// writeBundle (after the files are on disk), not generateBundle: at generateBundle time the CSS asset isn't in
+		// its final form yet, so its hash never matched the file critical-css.mjs read.
+		writeBundle(options, bundle) {
+			if (!fs.existsSync(criticalDir)) return;
+			// The CSS imported by the `app` entry chunk = the file the layout links (and critical-css.mjs reads).
+			const entry = Object.values(bundle).find(c => c.type === 'chunk' && c.isEntry && c.name === 'app');
+			const cssNames = [...(entry?.viteMetadata?.importedCss ?? [])];
+			if (!cssNames.length) return;
+			const css = cssNames.map(n => fs.readFileSync(path.join(options.dir, n), 'utf8')).join('\n');
+			const hash = crypto.createHash('sha1').update(css).digest('hex').slice(0, 12);
+			const stale = fs.readdirSync(criticalDir)
+				.filter(f => f.endsWith('.css'))
+				.filter(f => (fs.readFileSync(path.join(criticalDir, f), 'utf8').match(/source-css-sha1:(\w+)/)?.[1]) !== hash);
+			if (stale.length) {
+				console.warn(`\n⚠ Critical CSS is out of date (${stale.join(', ')}): the CSS changed since it was generated. ` +
+					'Run `ddev critical` and commit src/public/critical/.\n');
+			}
+		},
+	};
+}
+
 // https://vitejs.dev/config/
 export default defineConfig(({command}) => ({
 	base: command === 'serve' ? '' : '/dist/',
@@ -81,6 +117,7 @@ export default defineConfig(({command}) => ({
 	plugins: [
 		tailwindcss(),
 		fontAwesomeSvgs(), // ICONS: packs Font Awesome SVGs into web/dist/fa/<style>.json (see above)
+		criticalCssCheck(), // CRITICAL CSS: warns when src/public/critical/ is older than the CSS (see above)
 		manifestSRI(),
 		viteCompression({
 			filter: /\.(js|mjs|json|css|map)$/i

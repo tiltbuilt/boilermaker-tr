@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+
+## Description: Generate the critical CSS for each layout (critical.config.js) from a fresh production build
+## Usage: critical
+## Example: "ddev critical"
+
+# -----------------------------------------------------------------------------------------------------------------
+# WHAT THIS IS
+# A DDEV custom command (runs INSIDE the web container, from the project root), like `ddev perf` / `ddev hmr`.
+#
+# WHEN TO RUN IT
+# After changing CSS or the markup of anything that appears at the top of a page (site header, page header, the
+# first block), and before deploying those changes. `npm run build` warns when the CSS has changed since the critical
+# CSS was last generated. Commit the files it writes in src/public/critical/.
+#
+# WHAT IT DOES
+#   1. Stops the Vite dev server and builds the production CSS (critical CSS must come from the CSS that ships, and
+#      under HMR the pages don't link a stylesheet at all).
+#   2. Runs scripts/critical-css.mjs, which fetches each layout's sample page from this site, trims it to what's
+#      above the fold and keeps only the CSS rules it uses (details in that file). Output: src/public/critical/*.css,
+#      also copied into web/dist/critical/ so the site uses them immediately.
+#   3. Clears the Vite file cache (the layout reads the critical files through craft-vite) and Blitz.
+# The site is left serving the production build (same as after `ddev perf`). Run `ddev hmr` to go back.
+# -----------------------------------------------------------------------------------------------------------------
+
+set -e
+
+if pkill -f "node_modules/.bin/vite$"; then
+	echo "✓ Stopped the Vite dev server (HMR)."
+	sleep 1
+fi
+
+echo "• Building production assets…"
+npm run build
+
+php craft clear-caches/vite-file-cache > /dev/null 2>&1 || true
+
+echo "• Generating critical CSS…"
+node scripts/critical-css.mjs
+
+php craft clear-caches/vite-file-cache > /dev/null 2>&1 || true
+php craft clear-caches/blitz > /dev/null 2>&1 || true
+
+echo ""
+echo "✓ Critical CSS written to src/public/critical/ (commit these files)."
+echo "  The site is serving the production build; run 'ddev hmr' to go back to the dev server."

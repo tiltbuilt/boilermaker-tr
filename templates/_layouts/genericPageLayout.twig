@@ -65,7 +65,36 @@
    token) is output as inline SVG by gMacros.faIcon, from SVG files the build
    packs into web/dist/fa/<style>.json (see fontAwesomeSvgs() in vite.config.js). A page only carries the icons it shows,
    instead of ~500KB+ of fonts and CSS. #}
+{# CRITICAL CSS: the CSS for the top of the page is inlined, so the first paint doesn't wait for the full stylesheet,
+   which then loads without blocking rendering.
+   - The file per layout key is made by `ddev critical` (scripts/critical-css.mjs, critical.config.js) and copied to
+     web/dist/critical/ by the build. Key: `criticalLayout` if a child template sets it, otherwise `home` for the Home
+     section and `page` for everything else.
+   - craft.vite.inline() reads the file (cached until the file changes) and returns '' when there isn't one.
+   - Only with the production build: under the Vite dev server (HMR) the CSS is injected by JS anyway.
+   - With critical CSS, the app.css link is output as rel="preload" as="style" and switched to a stylesheet by its
+     onload: it downloads at HIGH priority without blocking rendering, then applies. (craft-vite's own async option,
+     media="print" + onload, was used first, but it makes Chrome fetch the CSS at the LOWEST priority, and Lighthouse
+     then simulated a slower LCP on the Test Page: median 2.03s vs 1.65s with preload in the same test runs.)
+     Without critical CSS (no file for this key yet) the link stays render-blocking, so a page is never left with
+     only partial CSS.
+   - data-critical marks the tag so the generator ignores it when it re-reads the page.
+   - Blitz caches the finished HTML, so cached pages carry the same inline CSS at no extra cost. #}
+{% set criticalLayout = criticalLayout ?? ((entry.section.handle ?? null) == 'home' ? 'home' : 'page') %}
+{% set criticalCss = craft.vite.devServerRunning() ? '' : craft.vite.inline('@webroot/dist/critical/' ~ criticalLayout ~ '.css') %}
+{% if criticalCss|length %}
+<style data-critical="{{ criticalLayout }}">{{ criticalCss }}</style>
+{# rel/as/onload override craft-vite's defaults on the CSS <link> only (4th argument = CSS tag attributes).
+   this.onload=null stops the handler running twice in browsers that fire load again after the rel change. #}
+{{craft.vite.script("src/js/app.js", false, {}, {'rel': 'preload', 'as': 'style', 'onload': "this.onload=null;this.rel='stylesheet'"})}}
+{% else %}
 {{craft.vite.script("src/js/app.js", false)}}
+{% endif %}
+{% if criticalCss|length %}
+{# CRITICAL CSS: without JavaScript the onload swap above never runs, so load the stylesheet normally instead. The
+   <script> tags in this copy are ignored (scripts never run inside <noscript>). #}
+<noscript>{{craft.vite.script("src/js/app.js", false)}}</noscript>
+{% endif %}
 {% endblock headLinks %}
 
 {# -- Any CSS that should be included before </head> -- #}
