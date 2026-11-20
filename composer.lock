@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "934f605b1f8c8e9f40e00458c71c1e8e",
+    "content-hash": "ead3d72051ba5f8e6c69ce0f0b3ba93b",
     "packages": [
         {
             "name": "amphp/amp",
@@ -14346,66 +14346,6 @@
                 }
             ],
             "time": "2026-11-04T08:27:22+00:00"
-        },
-        {
-            "name": "tallowandsons/craft-critter",
-            "version": "1.1.1",
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/tallowandsons/craft-critter/zipball/e3b971d86702d1241e14a6a0a968c4148433655b",
-                "reference": "e3b971d86702d1241e14a6a0a968c4148433655b",
-                "shasum": ""
-            },
-            "require": {
-                "craftcms/cms": "^5.0.0",
-                "php": ">=8.2"
-            },
-            "type": "craft-plugin",
-            "extra": {
-                "handle": "critter",
-                "name": "Critter",
-                "developer": "Tallow & Sons",
-                "developerUrl": "https://github.com/tallowandsons",
-                "documentationUrl": "https://github.com/tallowandsons/craft-critter#readme",
-                "class": "tallowandsons\\critter\\Critter"
-            },
-            "autoload": {
-                "psr-4": {
-                    "tallowandsons\\critter\\": "src/"
-                }
-            },
-            "license": [
-                "proprietary"
-            ],
-            "authors": [
-                {
-                    "name": "Tallow & Sons",
-                    "homepage": "https://github.com/tallowandsons"
-                }
-            ],
-            "description": "Automatically generates and inlines Critical CSS for Craft CMS to improve frontend performance.",
-            "homepage": "https://github.com/tallowandsons/craft-critter",
-            "keywords": [
-                "cms",
-                "craft",
-                "craft-plugin",
-                "craftcms",
-                "critical-css",
-                "critter",
-                "css",
-                "frontend",
-                "inline-css",
-                "optimization",
-                "performance",
-                "tallowandsons"
-            ],
-            "support": {
-                "email": "support@tallowandsons.com",
-                "issues": "https://github.com/tallowandsons/craft-critter/issues?state=open",
-                "source": "https://github.com/tallowandsons/craft-critter",
-                "docs": "https://github.com/tallowandsons/craft-critter/blob/master/README.md"
-            },
-            "time": "2026-04-23T06:20:10+00:00"
         },
         {
             "name": "theiconic/name-parser",

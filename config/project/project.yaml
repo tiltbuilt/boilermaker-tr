@@ -523,11 +523,6 @@ plugins:
     edition: standard
     enabled: true
     schemaVersion: 1.0.0
-  critter:
-    edition: standard
-    enabled: true
-    licenseKey: GX5P0KJCQQUPW1HN4FVCE414
-    schemaVersion: 1.0.0
   datastar:
     edition: standard
     enabled: true
