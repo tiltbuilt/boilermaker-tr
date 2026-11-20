@@ -128,6 +128,15 @@ export default defineConfig(({command}) => ({
 			],
 		}),
 	],
+	// CHARSET FIX: Vite's default (`charset: 'utf8'`) lets the minifier write non-ASCII characters into the built CSS
+	// as raw UTF-8, e.g. the list bullet `content: "\2022"` became the three bytes of "•". The CSS file is served as
+	// `text/css` with no charset, so a browser that decoded it as Latin-1/Windows-1252 showed "â€¢" instead of the
+	// bullet (production build only: under HMR the CSS is injected by JavaScript). 'ascii' makes esbuild escape every
+	// non-ASCII character (`\2022`), so the CSS reads the same whatever encoding is assumed. Vite uses these esbuild
+	// options for CSS minification too; for JS it only adds escapes to non-ASCII strings, which is harmless.
+	esbuild: {
+		charset: 'ascii',
+	},
 	publicDir: path.resolve(__dirname, 'src/public'),
 	resolve: {
 		alias: {
