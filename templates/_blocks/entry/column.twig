@@ -44,97 +44,22 @@
 {% endif %}
 {% set columnClassList = columnClassList|merge(colorClasses) %}
 
-{# Set adjust sizeTracker #}
-{% set multiplier = 1 %}
-{% for key, values in sizeTracker %}
-	{% set startWidth = values.size %}
-	{% set unit = values.unit %}
-	{% for layoutItem in entry.columnLayout %}
-		{# PERF (Tier 2) FIX: read the breakpoint from `deviceSize`, the field this layout actually uses (values '', xs,
-		   sm, md, lg, xl, 2xl, which match the sizeTracker keys). It previously read `layoutItem.layoutSize`, which
-		   doesn't exist on this entry type, so only the default (phone) column width was ever applied. That width
-		   then carried up to every larger breakpoint, so an image in a desktop half-width column got a sizes value
-		   of ~90vw and downloaded about twice the pixels it needed. Widths still carry upward (mobile-first) through
-		   `multiplier` until a larger breakpoint sets a new one. #}
-		{% if layoutItem.deviceSize.value == '' %}
-			{% set trackerKey = 'df' %}
-		{% else %}
-			{% set trackerKey = layoutItem.deviceSize.value %}
-		{% endif %}
-		{% if trackerKey == key %}
-			{% if layoutItem.columnWidth|length %}
-				{% switch layoutItem.columnWidth %}
-					{% case '1/6' %}					
-						{% set multiplier = 0.16666667 %}
-					{% case '1/4' %}					
-						{% set multiplier = 0.25 %}
-					{% case '1/3' %}					
-						{% set multiplier = 0.33333333 %}
-					{% case '5/12' %}					
-						{% set multiplier = 0.41666667 %}
-					{% case '1/2' %}					
-						{% set multiplier = 0.5 %}
-					{% case '7/12' %}					
-						{% set multiplier = 0.58333333 %}
-					{% case '2/3' %}					
-						{% set multiplier = 0.66666667 %}
-					{% case '3/4' %}					
-						{% set multiplier = 0.75 %}
-					{% case '5/6' %}					
-						{% set multiplier = 0.83333333 %}
-					{% default %}					
-						{% set multiplier = 1 %}
-				{% endswitch %}
-			{% endif %}
-		{% endif %}
-	{% endfor %}
-	{% set endWidth = (startWidth * multiplier)|round %}	
-	{% set sizeTracker = sizeTracker|merge({(key):{'size': endWidth, 'unit': unit}}) %}	
-{% endfor %}	
-	
+{# COLUMN LAYOUT: width, order and vertical alignment per breakpoint come from the Column Layout field
+   (columnLayoutVisual, modules/sitemodule/fields/ColumnLayout.php). It replaced the old columnLayout Matrix
+   (Device Size / Column Width / Column Order / Column Vertical Alignment rows), which was migrated
+   (migrations/m261120_120000_column_layout_visual.php) and removed. The value object's API:
+   .classes = class string, .span(bp) = width 1-12 in effect at a breakpoint (inherited from smaller ones). #}
+{% set layout = entry.columnLayoutVisual %}
 
-{# Set Layout Styles #}
-{% for layoutItem in entry.columnLayout %}
-	{% set devSize = layoutItem.deviceSize %}
-	{% if devSize|length %}
-		{% set devSize = devSize ~ ':' %}	
-	{% endif %}
-	{% if layoutItem.columnWidth|length %}
-		{% switch layoutItem.columnWidth %}
-			{% case '1/6' %}
-				{% set colSizeClass = 'col-span-2' %}				
-			{% case '1/4' %}
-				{% set colSizeClass = 'col-span-3' %}				
-			{% case '1/3' %}
-				{% set colSizeClass = 'col-span-4' %}				
-			{% case '5/12' %}
-				{% set colSizeClass = 'col-span-5' %}				
-			{% case '1/2' %}
-				{% set colSizeClass = 'col-span-6' %}				
-			{% case '7/12' %}
-				{% set colSizeClass = 'col-span-7' %}				
-			{% case '2/3' %}
-				{% set colSizeClass = 'col-span-8' %}				
-			{% case '3/4' %}
-				{% set colSizeClass = 'col-span-9' %}				
-			{% case '5/6' %}
-				{% set colSizeClass = 'col-span-10' %}				
-			{% default %}
-				{% set colSizeClass = 'col-span-12' %}				
-		{% endswitch %}
-		{% set columnClassList = columnClassList|merge([devSize ~ colSizeClass]) %}
-	{% endif %}
-	{% if layoutItem.display|length %}
-		{% set columnClassList = columnClassList|merge([devSize ~ layoutItem.display]) %}
-	{% endif %}
-	{% if layoutItem.columnOrder|length %}
-		{% set columnClassList = columnClassList|merge([devSize ~ layoutItem.columnOrder]) %}
-	{% endif %}
-	{% if layoutItem.verticalAlignment|length %}
-		{% set columnClassList = columnClassList|merge([devSize ~ layoutItem.verticalAlignment]) %}
-	{% endif %}
-	
+{# Scale sizeTracker (used for image `sizes`) by the column's width at each breakpoint. Unset breakpoints inherit the
+   nearest smaller one, and an empty field means full width (12/12). Container-query keys (@md) use the matching
+   viewport breakpoint's width. #}
+{% for key, values in sizeTracker %}
+	{% set sizeTracker = sizeTracker|merge({(key): values|merge({'size': (values.size * layout.span(key|trim('@', 'left')) / 12)|round})}) %}
 {% endfor %}
+
+{# Layout classes, e.g. "md:col-span-6 lg:order-first xl:self-center" #}
+{% set columnClassList = columnClassList|merge(layout.classes|split(' ')|filter(c => c|length)) %}
 
 {# Retrieve styling adjustments #}
 {# PERF (LCP): also eager-load the new videoPoster field so reading the poster field doesn't add a query per background #}

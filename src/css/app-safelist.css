@@ -36,8 +36,10 @@
 @source inline('{@xs,@sm,@md,@lg,@xl,@2xl,xs,sm,md,lg,xl,2xl}:{items,self}-{stretch,start,center,end}');
 @source inline('justify-{start,center,end,between,around}');
 @source inline('{@xs,@sm,@md,@lg,@xl,@2xl}:justify-{start,center,end,between,around}');
-@source inline('order-{first,last,1,2,3,4,5}');
-@source inline('{xs,sm,md,lg,xl,2xl,@xs,@sm,@md,@lg,@xl,@2xl}:order-{first,last,1,2,3,4,5}');
+/* COLUMN LAYOUT: order now goes to 12 (was 1-5). The Column Layout field's order stepper runs up to the Columns
+   Matrix's Max Entries, capped at 12, so a project that raises Max Entries still gets working classes. */
+@source inline('order-{first,last,1,2,3,4,5,6,7,8,9,10,11,12}');
+@source inline('{xs,sm,md,lg,xl,2xl,@xs,@sm,@md,@lg,@xl,@2xl}:order-{first,last,1,2,3,4,5,6,7,8,9,10,11,12}');
 @source inline('{block,hidden,inline,inline-block,flex}');
 @source inline('{@xs,@sm,@md,@lg,@xl,@2xl}:{block,hidden,inline,inline-block,flex}');
 @source inline('{hidden,not-hidden,block,flex-wrap,flex-nowrap}');
@@ -46,8 +48,10 @@
 @source inline('{@xs,@sm,@md,@lg,@xl,@2xl}:columns-{1,2,3,4}');
 @source inline('flex-{column,row}');
 @source inline('{@xs,@sm,@md,@lg,@xl,@2xl}:flex-{column,row}');
-@source inline('col-span-{2,3,4,5,6,7,8,9,10,12}');
-@source inline('{xs,sm,md,lg,xl,@xl,@xs,@sm,@md,@lg,@xl,@2xl}:col-span-{2,3,4,5,6,7,8,9,10,12}');
+/* COLUMN LAYOUT: every width 1-12 (the field's ruler allows 1 and 11, which the old dropdown didn't), and the
+   prefixed line now includes 2xl: (it listed @xl twice and no 2xl, so 2xl:col-span-* classes never existed). */
+@source inline('col-span-{1,2,3,4,5,6,7,8,9,10,11,12}');
+@source inline('{xs,sm,md,lg,xl,2xl,@xs,@sm,@md,@lg,@xl,@2xl}:col-span-{1,2,3,4,5,6,7,8,9,10,11,12}');
 
 @source inline('text-wrap-{left,right,none}');
 @source inline('{xs,sm,md,lg,xl,2xl,@xs,@sm,@md,@lg,@xl,@2xl}:text-wrap-{left,right,none}');

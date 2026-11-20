@@ -37,6 +37,10 @@ lerna-debug.log*
 # JS FILES
 node_modules
 dist
+# MODULES: but keep control-panel asset bundles' dist folders (hand-written JS/CSS, no build step), e.g. the Column
+# Layout field's editor in modules/sitemodule/web/assets/columnlayout/dist/. The bare `dist` above is meant for
+# build output and would otherwise drop them from the repo.
+!/modules/*/web/assets/*/dist/
 dist-ssr
 *.local
 
@@ -69,3 +73,7 @@ prepros-6.config
 # Claude Code: personal, per-machine settings (permissions, local overrides). Shared project skills in
 # .claude/skills/ and a shared .claude/settings.json are still committed.
 .claude/settings.local.json
+
+# Temporary drop folder for files handed to Claude to install (e.g. a new field type package). Removed after use;
+# ignored so it can never be committed by accident.
+/_incoming/

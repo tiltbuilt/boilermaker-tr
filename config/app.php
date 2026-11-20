@@ -22,7 +22,16 @@
 
 use craft\helpers\App;
 use modules\iconvolumesvg\IconVolumeSvg;
+use modules\sitemodule\SiteModule;
 
 return [
-    'id' => App::env('CRAFT_APP_ID') ?: 'CraftCMS', 'modules' => ['iconvolumesvg' => IconVolumeSvg::class], 'bootstrap' => ['iconvolumesvg'],
+    'id' => App::env('CRAFT_APP_ID') ?: 'CraftCMS',
+    // MODULES: sitemodule added (registers the Column Layout field type, see modules/sitemodule/SiteModule.php).
+    // Listing a module under `bootstrap` too makes Craft run its init() on every request, which is where its event
+    // listeners are attached.
+    'modules' => [
+        'iconvolumesvg' => IconVolumeSvg::class,
+        'sitemodule' => SiteModule::class,
+    ],
+    'bootstrap' => ['iconvolumesvg', 'sitemodule'],
 ];

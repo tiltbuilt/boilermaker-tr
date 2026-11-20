@@ -1,4 +1,4 @@
-dateModified: 1795204902
+dateModified: 1795211483
 elementSources:
   craft\elements\Entry:
     -
@@ -198,14 +198,11 @@ meta:
     7f182d27-ea6e-4a71-a3f8-5c9d0f147eed: 'Layout Size' # Layout Size
     8cc5dd8d-bd39-47c6-8ccd-8e3f4a743300: 'Background Image Small' # Background Image Small
     8cea45ff-f3ed-4c12-b8d2-ed1d8140b912: 'Social Media Links' # Social Media Links
-    8e2898a7-d1cb-4da3-b96f-c7017167dedc: 'Column Width' # Column Width
     9c91b059-ba6d-4424-a897-7792ceb0ab5d: 'Reusable Module Wrapper Section' # Reusable Module Wrapper Section
     9ceecee1-0248-4ae3-a12a-c90171e5f42f: Content # Content
     09d61ba7-f8dd-4e73-bc8f-d580cffbcc1e: 'Boilermaker 3' # Boilermaker 3
     13b06d24-aa17-46e3-89b9-c895a68df851: 'Repeater Display Type' # Repeater Display Type
-    15a01698-c77f-4130-b85b-22a6b7f59419: 'Column Layout' # Column Layout
     25bdc197-d50e-4c1a-9a58-9d42b6268487: 'Link Card' # Link Card
-    28ace2d7-7d1e-42a0-b95a-1314d1ff1d03: 'Column Order' # Column Order
     29a6be8e-cb85-466e-a2f5-a9b2a388d92a: 'Horizontal Alignment' # Horizontal Alignment
     37a64193-e3ef-4a2d-aa91-555b436b1d7d: 'Italic?' # Italic?
     37be564b-24b4-43ff-a947-49896b163197: 'Icon Block Layout' # Icon Block Layout
@@ -291,7 +288,6 @@ meta:
     a1a85592-41a0-4088-acde-b7b2a763ecfa: 'Icon Block Vertical Layout Adjustments' # Icon Block Vertical Layout Adjustments
     a2da31ae-7341-4dd1-b245-5ee55d44cbc2: 'Yes No' # Yes No
     a5a5b6e8-8fbb-43b1-b3a2-e3b56c991a0c: 'Image Art Direction' # Image Art Direction
-    a5df8039-f6c5-4289-9ac2-7681f18d254c: 'Column Vertical Alignment' # Column Vertical Alignment
     a6e56255-d417-4ac8-9a3f-256c30684cd0: Image # Image
     a7d4ee4f-543c-4209-b4fd-5df98550137d: 'Cards Per Row' # Cards Per Row
     a78e7e89-26cf-4a0e-a36d-b48ca76d7ba5: 'Custom Classes' # Custom Classes
@@ -332,7 +328,6 @@ meta:
     c57caa3f-3422-4928-85a0-f509e3c41317: 'Content Position - Small CTA' # Content Position - Small CTA
     c281acd6-db5d-49e9-a272-08936804b011: 'Card Link' # Card Link
     c478b55b-ac82-444e-9cfe-af352d9ac8e9: 'Icon Content Horizontal Layout Adjustment' # Icon Content Horizontal Layout Adjustment
-    cbcd5b00-2f33-4ac3-82a1-342b8dd20474: 'Column Layout Adjustment' # Column Layout Adjustment
     cd2e4df6-b8ea-4048-be1a-c8404b36a103: 'Icon Horizontal Alignment' # Icon Horizontal Alignment
     cdbe0d46-9b4d-47a1-854d-cc894a161dd5: 'Background Video' # Background Video
     d1c26bcb-25db-404d-ba73-7e4e3c7fc0a1: 'Slide Transition Delay' # Slide Transition Delay
@@ -350,6 +345,7 @@ meta:
     e92ccd0c-f875-418b-84e5-2e10fe5ca803: 'Modal Button Link' # Modal Button Link
     e976e669-f3ac-496a-8450-9d5613262236: 'Subhead Text' # Subhead Text
     e15525d6-6952-4e06-992e-6cf63f053365: Tabs # Tabs
+    e1ddadbb-4830-4129-80ca-11cbe25bce88: 'Column Layout' # Column Layout
     ea38d6d4-055b-43b8-b876-2bcab46e11c8: 'Company Info' # Company Info
     eaf22e5f-1786-41e9-bc4d-0a8682bab8af: 'Media Device Size' # Media Device Size
     eb38218b-e090-4cec-807f-ab70934109ba: 'First Last' # First Last
