@@ -216,7 +216,7 @@ settings:
         -
           - disabled
           - ''
-  presentation: swatch
+  presentation: dropdown
   projectSet: null
   showClearButton: true
 tip: null

@@ -54,7 +54,9 @@
 {# Gather list Content #}
 {% set listContent = [] %}
 {% set listData = [] %}
-{% set imgWith = ['seoImage', 'headerImgSm', 'headerImg', 'imageAsset'] %}
+{# SEO: 'seoImage' removed from the eager-load list. That field was dropped from the Pages SEO tab in favour of the
+   SEOmatic "SEO" field (handle seo, formerly seoRobots); its image is looked up in one batch below instead. #}
+{% set imgWith = ['headerImgSm', 'headerImg', 'imageAsset'] %}
 
 {% switch contentType %}
 	{% case "contentCards" %}
@@ -103,6 +105,18 @@
    fall back to it don't each run an asset query via listItem.image[0]. Falls back to
    the auto-injected gSettings global if rendered outside the boiler layout. #}
 {% set siteThumb = siteGlobals.thumbnailPlaceholder ?? gSettings.thumbnailPlaceholder %}
+{# SEO: card images used to prefer the old seoImage field. They now prefer the image set in the entry's SEOmatic
+   "SEO" field (General tab > SEO Image, when its source is "Custom Image"), so listing cards keep matching the
+   page's social/SEO image. The asset IDs are collected first and fetched in ONE query, not one per card. #}
+{% set seoImageIds = {} %}
+{% for item in listData %}
+	{# SEO: `item.seo` is the SEOmatic field (renamed from seoRobots). Entries without it give null via ??. #}
+	{% set seoSettings = item.seo.metaBundleSettings ?? null %}
+	{% if seoSettings and seoSettings.seoImageSource == 'fromAsset' and seoSettings.seoImageIds|length %}
+		{% set seoImageIds = seoImageIds|merge({('e' ~ item.id): seoSettings.seoImageIds|first}) %}
+	{% endif %}
+{% endfor %}
+{% set seoImages = seoImageIds|length ? craft.assets().id(seoImageIds|values).indexBy('id').all() : {} %}
 {% for item in listData %}
 	{% set itemTitle = item.title ?? null %}
 	{% set itemUrl = null %}
@@ -115,7 +129,9 @@
 		{% set itemTab = item.target.value is defined and item.target|length > 0 %}
 	{% endif %}
 	{% set itemExcerpt = item.excerpt is defined ? (item.type == 'linkCard' ? item.excerpt|retconChange('a', false) : item.excerpt) : '' %}
-	{% set itemImage = item.seoImage|length ? item.seoImage : (item.imageAsset|length ? item.imageAsset : siteThumb) %}
+	{# SEO: was item.seoImage (removed field). Same priority as before: SEO image → imageAsset → site placeholder. #}
+	{% set itemSeoImage = seoImages[seoImageIds['e' ~ item.id] ?? 0] ?? null %}
+	{% set itemImage = itemSeoImage ? [itemSeoImage] : (item.imageAsset|length ? item.imageAsset : siteThumb) %}
 	{% set itemDate = showDate and item.postDate is defined ? item.postDate|date(entry.dateFormat) : '' %}
 	{% set listContent = listContent|merge([{'title': itemTitle, 'excerpt': itemExcerpt, 'url': itemUrl, 'newTab': itemTab, 'image': itemImage, 'date': itemDate}]) %}
 {% endfor %}

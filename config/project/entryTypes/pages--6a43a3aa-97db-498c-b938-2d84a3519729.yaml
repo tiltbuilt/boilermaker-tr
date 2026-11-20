@@ -507,54 +507,6 @@ fieldLayouts:
             editCondition: null
             elementCondition: null
             elementEditCondition: null
-            fieldUid: 0f72b724-e0a8-4044-a3aa-12255ade6ea1 # Basic Text with Search
-            handle: seoTitle
-            instructions: null
-            label: 'SEO - Title'
-            required: false
-            tip: null
-            type: craft\fieldlayoutelements\CustomField
-            uid: cc10ab4e-6c5a-4954-856e-d6bd34e6c077
-            userCondition: null
-            warning: null
-            width: 100
-          -
-            dateAdded: '2024-08-20T20:17:44+00:00'
-            editCondition: null
-            elementCondition: null
-            elementEditCondition: null
-            fieldUid: 0f72b724-e0a8-4044-a3aa-12255ade6ea1 # Basic Text with Search
-            handle: seoDescription
-            instructions: null
-            label: 'SEO - Description'
-            required: false
-            tip: null
-            type: craft\fieldlayoutelements\CustomField
-            uid: f6b022ac-20ad-49c3-82a8-09a1dd3d3168
-            userCondition: null
-            warning: null
-            width: 100
-          -
-            dateAdded: '2024-08-20T20:17:44+00:00'
-            editCondition: null
-            elementCondition: null
-            elementEditCondition: null
-            fieldUid: f1b466ce-fb41-471a-90d4-5d0fd23f346d # Image Asset
-            handle: seoImage
-            instructions: null
-            label: 'SEO - Image'
-            required: false
-            tip: null
-            type: craft\fieldlayoutelements\CustomField
-            uid: 2b2bc14d-e9ba-4b42-9fa9-fdf811f471bc
-            userCondition: null
-            warning: null
-            width: 100
-          -
-            dateAdded: '2024-08-20T20:17:44+00:00'
-            editCondition: null
-            elementCondition: null
-            elementEditCondition: null
             fieldUid: 6f54afc7-9741-4a74-9500-6ac9ecabb1e9 # SEO - Robots
             handle: null
             instructions: null

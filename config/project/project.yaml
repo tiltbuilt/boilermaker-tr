@@ -1,4 +1,4 @@
-dateModified: 1795194791
+dateModified: 1795204902
 elementSources:
   craft\elements\Entry:
     -
@@ -192,7 +192,7 @@ meta:
     5feec917-01fb-4987-bd1a-c38c337de8cf: Font # Font
     6a43a3aa-97db-498c-b938-2d84a3519729: Pages # Pages
     6b484609-7d28-4f55-990e-f5212885d922: 'Custom ID' # Custom ID
-    6f54afc7-9741-4a74-9500-6ac9ecabb1e9: 'SEO - Robots' # SEO - Robots
+    6f54afc7-9741-4a74-9500-6ac9ecabb1e9: SEO # SEO
     7a8599c0-dfe2-4df7-b924-2368c50d96c4: 'Video Settings' # Video Settings
     7c366b82-7c53-4dd2-a425-1c416a3e1464: 'Content Videos' # Content Videos
     7f182d27-ea6e-4a71-a3f8-5c9d0f147eed: 'Layout Size' # Layout Size
