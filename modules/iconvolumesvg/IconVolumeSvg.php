@@ -113,13 +113,18 @@ class IconVolumeSvg extends BaseModule
         // This sizes image options in swatch view exactly like the colour swatches (same box, hairline border and
         // corners), so they line up. It only applies at the "auto" image size, so choosing Small/Medium/Large in a
         // field's settings still works. Control panel requests only; nothing is added to the front end.
+        // SCOPE: only fields that ALSO have solid colour swatches (:has(.buttonbox-visual__surface--solid)), i.e. the
+        // Color Picker field in every layout placement (bgColor, textColor, headlineColor…) and any field cloned from
+        // it. Image-only swatch fields such as Color Scheme (one preview image per scheme) are not affected, so they
+        // keep Button Box's own image sizing. (It can't target the field by handle: Craft only puts the placement's
+        // handle on the wrapper, e.g. #bgColor-field, not the underlying field.)
         if (!Craft::$app->getRequest()->getIsConsoleRequest() && Craft::$app->getRequest()->getIsCpRequest()) {
             Event::on(
                 View::class,
                 View::EVENT_BEFORE_RENDER_PAGE_TEMPLATE,
                 function () {
                     Craft::$app->getView()->registerCss(
-                        '.buttonbox-visual--swatch.buttonbox-visual--images-auto .buttonbox-visual__image-wrap {' .
+                        '.buttonbox-visual--swatch.buttonbox-visual--images-auto:has(.buttonbox-visual__surface--solid) .buttonbox-visual__image-wrap {' .
                         ' inline-size: 48px; block-size: 32px; border: 1px solid var(--border-hairline); }'
                     );
                 }

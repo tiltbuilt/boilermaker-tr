@@ -65,3 +65,7 @@ prepros-6.config
 *.sw*
 .nova
 .nova/*
+
+# Claude Code: personal, per-machine settings (permissions, local overrides). Shared project skills in
+# .claude/skills/ and a shared .claude/settings.json are still committed.
+.claude/settings.local.json
