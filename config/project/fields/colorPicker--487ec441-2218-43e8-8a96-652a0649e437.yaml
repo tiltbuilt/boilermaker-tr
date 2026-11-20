@@ -4,6 +4,35 @@ instructions: 'Leave empty (or clear it) to keep the default color.'
 name: 'Color Picker'
 searchable: false
 settings:
+  appearance:
+    __assoc__:
+      -
+        - showLabels
+        - '1'
+      -
+        - labelTooltips
+        - '0'
+      -
+        - size
+        - default
+      -
+        - textColor
+        - ''
+      -
+        - backgroundColor
+        - ''
+      -
+        - borderColor
+        - ''
+      -
+        - selectionColor
+        - ''
+      -
+        - borderWidth
+        - ''
+      -
+        - radius
+        - ''
   columns: 3
   customOptions: false
   iconSize: medium
@@ -20,8 +49,41 @@ settings:
           - value
           - transparent
         -
+          - description
+          - ''
+        -
+          - visualType
+          - image
+        -
+          - icon
+          - ''
+        -
+          - imageUrl
+          - 'data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 48 32%27%3E%3Crect width=%2748%27 height=%2732%27 fill=%27%23fff%27/%3E%3Cpath fill=%27%23c8ccd2%27 d=%27M0 0h8v8h-8zM16 0h8v8h-8zM32 0h8v8h-8zM8 8h8v8h-8zM24 8h8v8h-8zM40 8h8v8h-8zM0 16h8v8h-8zM16 16h8v8h-8zM32 16h8v8h-8zM8 24h8v8h-8zM24 24h8v8h-8zM40 24h8v8h-8z%27/%3E%3C/svg%3E'
+        -
+          - imageAlt
+          - ''
+        -
+          - surfaceValue
+          - '#f3f7fc'
+        -
+          - surfaceSecondary
+          - ''
+        -
+          - surfaceAngle
+          - '135'
+        -
+          - category
+          - ''
+        -
+          - explanation
+          - ''
+        -
           - default
-          - false
+          - ''
+        -
+          - disabled
+          - ''
     -
       __assoc__:
         -
@@ -31,18 +93,41 @@ settings:
           - value
           - white
         -
-          - default
-          - false
+          - description
+          - ''
         -
-          - surface
-          -
-            __assoc__:
-              -
-                - mode
-                - solid
-              -
-                - value
-                - '#ffffff'
+          - visualType
+          - solid
+        -
+          - icon
+          - ''
+        -
+          - imageUrl
+          - ''
+        -
+          - imageAlt
+          - ''
+        -
+          - surfaceValue
+          - '#ffffff'
+        -
+          - surfaceSecondary
+          - ''
+        -
+          - surfaceAngle
+          - ''
+        -
+          - category
+          - ''
+        -
+          - explanation
+          - ''
+        -
+          - default
+          - ''
+        -
+          - disabled
+          - ''
     -
       __assoc__:
         -
@@ -52,18 +137,41 @@ settings:
           - value
           - black
         -
-          - default
-          - false
+          - description
+          - ''
         -
-          - surface
-          -
-            __assoc__:
-              -
-                - mode
-                - solid
-              -
-                - value
-                - '#000000'
+          - visualType
+          - solid
+        -
+          - icon
+          - ''
+        -
+          - imageUrl
+          - ''
+        -
+          - imageAlt
+          - ''
+        -
+          - surfaceValue
+          - '#000000'
+        -
+          - surfaceSecondary
+          - ''
+        -
+          - surfaceAngle
+          - ''
+        -
+          - category
+          - ''
+        -
+          - explanation
+          - ''
+        -
+          - default
+          - ''
+        -
+          - disabled
+          - ''
     -
       __assoc__:
         -
@@ -73,18 +181,41 @@ settings:
           - value
           - red-700
         -
-          - default
-          - false
+          - description
+          - ''
         -
-          - surface
-          -
-            __assoc__:
-              -
-                - mode
-                - solid
-              -
-                - value
-                - '#ef4444'
+          - visualType
+          - solid
+        -
+          - icon
+          - ''
+        -
+          - imageUrl
+          - ''
+        -
+          - imageAlt
+          - ''
+        -
+          - surfaceValue
+          - '#ef4444'
+        -
+          - surfaceSecondary
+          - ''
+        -
+          - surfaceAngle
+          - ''
+        -
+          - category
+          - ''
+        -
+          - explanation
+          - ''
+        -
+          - default
+          - ''
+        -
+          - disabled
+          - ''
   presentation: swatch
   projectSet: null
   showClearButton: true

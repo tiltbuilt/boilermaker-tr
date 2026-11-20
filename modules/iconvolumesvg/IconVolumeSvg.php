@@ -9,6 +9,7 @@ use craft\events\ModelEvent; // Changed to ModelEvent
 use craft\events\GenerateTransformEvent; // Import the transform event class
 use craft\events\RegisterIconSetsEvent; // ICONS: for registering the Uploaded Icons set
 use craft\services\Icons; // ICONS: the service that collects icon sets for the Icon field
+use craft\web\View; // CONTROL PANEL: registers the Button Box swatch CSS fix
 use modules\iconvolumesvg\icons\VolumeIconSet; // ICONS: icon set backed by the Icons volume
 use modules\iconvolumesvg\twig\FontAwesomeTwigExtension; // ICONS: faSvg() Twig function for inline Font Awesome SVGs
 use yii\base\Event;
@@ -98,11 +99,32 @@ class IconVolumeSvg extends BaseModule
                     if ($volume && $volume->handle === $targetVolumeHandle) {
                         // Point the transform URL straight to the original file path
                         // This instructs Craft to skip generation and use the source file instead
-                        $event->url = $asset->getUrl(); 
+                        $event->url = $asset->getUrl();
                     }
                 }
             }
         );
+
+        // CONTROL PANEL: Button Box swatch fix. In a Visual Choice field shown as swatches, Button Box draws colour
+        // options as 48×32px boxes (.buttonbox-visual__surface) but image options as squares
+        // (.buttonbox-visual__image-wrap, 48×48 at the default "auto" image size), and there's no setting for a
+        // 48×32 image. So an image option, like the checkerboard "Transparent" option in the Color Picker field,
+        // looked bigger than the colour swatches and pushed its label down.
+        // This sizes image options in swatch view exactly like the colour swatches (same box, hairline border and
+        // corners), so they line up. It only applies at the "auto" image size, so choosing Small/Medium/Large in a
+        // field's settings still works. Control panel requests only; nothing is added to the front end.
+        if (!Craft::$app->getRequest()->getIsConsoleRequest() && Craft::$app->getRequest()->getIsCpRequest()) {
+            Event::on(
+                View::class,
+                View::EVENT_BEFORE_RENDER_PAGE_TEMPLATE,
+                function () {
+                    Craft::$app->getView()->registerCss(
+                        '.buttonbox-visual--swatch.buttonbox-visual--images-auto .buttonbox-visual__image-wrap {' .
+                        ' inline-size: 48px; block-size: 32px; border: 1px solid var(--border-hairline); }'
+                    );
+                }
+            );
+        }
     }
 
 }
