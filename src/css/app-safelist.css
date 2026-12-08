@@ -65,6 +65,12 @@
 /* ASPECT RATIOS */
 @source inline('aspect-{auto,square,video,4/3,3/2,3/1,2/1,4/1}');
 @source inline('{xs,sm,md,lg,xl,2xl,@xs,@sm,@md,@lg,@xl,@2xl}:aspect-{auto,square,video,4/3,3/2,3/1,2/1,4/1}');
+/* SPLIT LAYOUT (Side by Side Media section, modules/sitemodule/fields/SplitLayout.php):
+   - aspect-(--side-media-ratio): the "Auto" minimum frame, i.e. the media's own ratio, set on the frame element.
+   - object-*: media position (the focal point kept in view by the cover crop). These were never safelisted, so the
+     section's Media Position setting only ever showed the centre. */
+@source inline('{,md:,lg:,xl:,2xl:}aspect-(--side-media-ratio)');
+@source inline('{,md:,lg:,xl:,2xl:}object-{left-top,top,right-top,left,center,right,left-bottom,bottom,right-bottom}');
 
 /* BACKGROUNDS & OPACITY */
 @source inline('{bg,object}-{repeat,repeat-x,repeat-y,no-repeat,auto,contain,cover,center,left-top,top,right-top,left,right,left-bottom,bottom,right-bottom}');

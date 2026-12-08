@@ -1,0 +1,11 @@
+columnSuffix: null
+handle: splitLayout
+instructions: 'How the content and media sides are arranged on each screen size. Phones stack them; larger screens place them side by side. Click the ⓘ next to each setting for details.'
+name: Layout
+searchable: false
+settings: {  }
+tip: null
+translationKeyFormat: null
+translationMethod: none
+type: modules\sitemodule\fields\SplitLayout
+warning: null
