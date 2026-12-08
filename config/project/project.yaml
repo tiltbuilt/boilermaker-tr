@@ -1,4 +1,4 @@
-dateModified: 1795211483
+dateModified: 1796752267
 elementSources:
   craft\elements\Entry:
     -
@@ -338,6 +338,7 @@ meta:
     d897b42d-3d26-4db5-b105-29c871b31ffb: 'Limited Content' # Limited Content
     dbe6c627-9b3d-4c00-9b60-25f1964d8a29: 'Background Videos' # Background Videos
     df144842-8cb5-4008-8427-22974b6fe49c: 'Icon Vertical Alignment' # Icon Vertical Alignment
+    e1ddadbb-4830-4129-80ca-11cbe25bce88: 'Column Layout' # Column Layout
     e2f8e7ee-d666-4bd1-bfe9-ece40a043b3e: Repeater # Repeater
     e3f9e59c-e941-404e-8bc8-b4c57ff28d5c: 'YesNo - Yes' # YesNo - Yes
     e5bff211-8719-442c-8ca7-caf236c14273: 'Subhead Style' # Subhead Style
@@ -345,7 +346,6 @@ meta:
     e92ccd0c-f875-418b-84e5-2e10fe5ca803: 'Modal Button Link' # Modal Button Link
     e976e669-f3ac-496a-8450-9d5613262236: 'Subhead Text' # Subhead Text
     e15525d6-6952-4e06-992e-6cf63f053365: Tabs # Tabs
-    e1ddadbb-4830-4129-80ca-11cbe25bce88: 'Column Layout' # Column Layout
     ea38d6d4-055b-43b8-b876-2bcab46e11c8: 'Company Info' # Company Info
     eaf22e5f-1786-41e9-bc4d-0a8682bab8af: 'Media Device Size' # Media Device Size
     eb38218b-e090-4cec-807f-ab70934109ba: 'First Last' # First Last
@@ -421,7 +421,7 @@ plugins:
     edition: standard
     enabled: true
     licenseKey: PD0GGIUJCIT7H64ZP34SCTK7
-    schemaVersion: 5.14.0
+    schemaVersion: 5.16.0
     settings:
       apiKey: ''
       cacheControlHeader: 'public, s-maxage=31536000, max-age=0'
@@ -480,7 +480,6 @@ plugins:
         - putyourlightson\blitz\drivers\integrations\FeedMeIntegration
         - putyourlightson\blitz\drivers\integrations\SeomaticIntegration
       maxRetryAttempts: 10
-      maxUriLength: 2048
       mutexTimeout: 1
       outputComments: true
       purgeAssetImagesWhenChanged: true
@@ -551,7 +550,7 @@ plugins:
     edition: standard
     enabled: true
     licenseKey: 9UJLPC9MIB1LFA5H71XO4NFS
-    schemaVersion: 4.0.111
+    schemaVersion: 4.0.120
     settings:
       ajaxTimeout: 10
       alertEmails: null
@@ -678,10 +677,6 @@ plugins:
     enabled: true
     licenseKey: 4NGDY778PUBYATTK1L91ONOC
     schemaVersion: 4.0.10
-  pickture:
-    edition: standard
-    enabled: true
-    schemaVersion: 1.0.0
   postmark:
     edition: standard
     enabled: true

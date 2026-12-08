@@ -4,7 +4,41 @@ instructions: null
 name: 'Page Header Color Scheme'
 searchable: false
 settings:
+  appearance:
+    __assoc__:
+      -
+        - showLabels
+        - '1'
+      -
+        - labelTooltips
+        - '0'
+      -
+        - size
+        - default
+      -
+        - textColor
+        - ''
+      -
+        - backgroundColor
+        - ''
+      -
+        - borderColor
+        - ''
+      -
+        - selectionColor
+        - ''
+      -
+        - borderWidth
+        - ''
+      -
+        - radius
+        - ''
+  columns: 3
   customOptions: false
+  iconSize: medium
+  imageFit: cover
+  imageSize: auto
+  optionSource: local
   options:
     -
       __assoc__:
@@ -12,16 +46,43 @@ settings:
           - label
           - 'Light Mode'
         -
-          - template
-          - ''
-        -
-          - background
-          - ''
-        -
           - value
           - color-theme-light
         -
+          - description
+          - ''
+        -
+          - visualType
+          - image
+        -
+          - icon
+          - ''
+        -
+          - imageUrl
+          - 'data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%2040%2040%27%3E%3Crect%20x=%27.5%27%20y=%27.5%27%20width=%2739%27%20height=%2739%27%20rx=%275%27%20fill=%27%23fff%27/%3E%3Cpath%20d=%27M.5%2033.5h39v1a5%205%200%200%201-5%205h-29a5%205%200%200%201-5-5z%27%20fill=%27%23ef4444%27/%3E%3Ctext%20x=%2720%27%20y=%2719%27%20font-family=%27system-ui,-apple-system,sans-serif%27%20text-anchor=%27middle%27%20font-weight=%27600%27%20font-size=%2716%27%20fill=%27%23000%27%3EAa%3C/text%3E%3Ctext%20x=%2720%27%20y=%2729%27%20font-family=%27system-ui,-apple-system,sans-serif%27%20text-anchor=%27middle%27%20font-weight=%27600%27%20font-size=%278%27%20fill=%27%23ef4444%27%3ELink%3C/text%3E%3Crect%20x=%27.5%27%20y=%27.5%27%20width=%2739%27%20height=%2739%27%20rx=%275%27%20fill=%27none%27%20stroke=%27%23c8ccd2%27/%3E%3C/svg%3E'
+        -
+          - imageAlt
+          - ''
+        -
+          - surfaceValue
+          - ''
+        -
+          - surfaceSecondary
+          - ''
+        -
+          - surfaceAngle
+          - ''
+        -
+          - category
+          - ''
+        -
+          - explanation
+          - ''
+        -
           - default
+          - ''
+        -
+          - disabled
           - ''
     -
       __assoc__:
@@ -29,17 +90,49 @@ settings:
           - label
           - 'Dark Mode'
         -
-          - template
-          - ''
-        -
-          - background
-          - ''
-        -
           - value
           - color-theme-dark
         -
+          - description
+          - ''
+        -
+          - visualType
+          - image
+        -
+          - icon
+          - ''
+        -
+          - imageUrl
+          - 'data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%2040%2040%27%3E%3Crect%20x=%27.5%27%20y=%27.5%27%20width=%2739%27%20height=%2739%27%20rx=%275%27%20fill=%27%23000%27/%3E%3Cpath%20d=%27M.5%2033.5h39v1a5%205%200%200%201-5%205h-29a5%205%200%200%201-5-5z%27%20fill=%27%23ef4444%27/%3E%3Ctext%20x=%2720%27%20y=%2719%27%20font-family=%27system-ui,-apple-system,sans-serif%27%20text-anchor=%27middle%27%20font-weight=%27600%27%20font-size=%2716%27%20fill=%27%23fff%27%3EAa%3C/text%3E%3Ctext%20x=%2720%27%20y=%2729%27%20font-family=%27system-ui,-apple-system,sans-serif%27%20text-anchor=%27middle%27%20font-weight=%27600%27%20font-size=%278%27%20fill=%27%23ef4444%27%3ELink%3C/text%3E%3Crect%20x=%27.5%27%20y=%27.5%27%20width=%2739%27%20height=%2739%27%20rx=%275%27%20fill=%27none%27%20stroke=%27%23c8ccd2%27/%3E%3C/svg%3E'
+        -
+          - imageAlt
+          - ''
+        -
+          - surfaceValue
+          - ''
+        -
+          - surfaceSecondary
+          - ''
+        -
+          - surfaceAngle
+          - ''
+        -
+          - category
+          - ''
+        -
+          - explanation
+          - ''
+        -
           - default
           - '1'
+        -
+          - disabled
+          - ''
+  presentation: swatch
+  projectSet: null
+  showClearButton: false
+tip: null
 translationKeyFormat: null
 translationMethod: none
-type: Imarc\Pickture\fields\PicktureField
+type: verbb\buttonbox\fields\VisualChoice
+warning: null

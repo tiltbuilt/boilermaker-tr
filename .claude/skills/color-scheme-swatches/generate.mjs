@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
  * COLOR SCHEME SWATCHES: generates one preview image (an SVG data URL) per color scheme defined in
- * src/css/app-theme-project.css and writes it into the matching option of the Button Box "Color Scheme" field
- * (config/project/fields/colorScheme--*.yaml). Used by the color-scheme-swatches skill (SKILL.md next to this file).
+ * src/css/app-theme-project.css and writes it into the matching option of each Button Box scheme field in
+ * FIELD_HANDLES below: "Color Scheme" and "Page Header Color Scheme" (config/project/fields/<handle>--*.yaml).
+ * Used by the color-scheme-swatches skill (SKILL.md next to this file).
  *
  * Each swatch is a 40×40 rounded tile (Button Box draws it at 48×48 in swatch view):
  *   - tile fill   = the scheme's --color-bg-primary
@@ -33,7 +34,9 @@ const THEME_FILES = ['src/css/app-theme-global.css', 'src/css/app-theme-project.
 const SCHEME_FILE = 'src/css/app-theme-project.css';   // where the .color-theme-* rules live
 const BUTTON_FILE = 'src/css/components/button.css';   // default button style (.btn, .btn-standard)
 const FIELD_DIR = 'config/project/fields';
-const FIELD_HANDLE = 'colorScheme';
+// PAGE HEADER: the Page Header Color Scheme field was converted from Pickture to the same Button Box Visual Choice
+// setup as Color Scheme, so both get the same swatches. Add any future scheme-picker field's handle here.
+const FIELD_HANDLES = ['colorScheme', 'pageHeaderColorScheme'];
 // Classes that are aliases for another scheme (same rule, required names), not schemes of their own.
 const ALIAS_CLASSES = ['color-theme-default', 'color-theme-page-header-default'];
 const BORDER = '#c8ccd2';
@@ -127,67 +130,74 @@ const swatches = schemes.map(s => {
   return { ...s, colors: c, url: dataUrl(svg(c)) };
 });
 
-// ---- 5. Update the field YAML ----
-const fieldFile = fs.readdirSync(path.join(ROOT, FIELD_DIR)).find(f => f.startsWith(`${FIELD_HANDLE}--`));
-if (!fieldFile) throw new Error(`No ${FIELD_DIR}/${FIELD_HANDLE}--*.yaml`);
-const fieldPath = path.join(FIELD_DIR, fieldFile);
-let yaml = read(fieldPath);
-if (!/type: verbb\\buttonbox\\fields\\VisualChoice/.test(yaml)) {
-  throw new Error(`${fieldPath} is not a Button Box Visual Choice field`);
-}
+// ---- 5. Update each field's YAML ----
+// Same swatches for every field in FIELD_HANDLES (see the top of the file); each field is matched on option values.
+console.log(`Default button background: ${buttonVar}`);
+for (const s of swatches) console.log(`  .${s.value}: bg ${s.colors.bg}, text ${s.colors.text}, link ${s.colors.link}, button ${s.colors.button}`);
 
-// Craft writes each option as an `__assoc__` list of [key, value] pairs. Split the options list into blocks.
-const optStart = yaml.indexOf('\n  options:\n');
-const optEnd = yaml.slice(optStart + 1).search(/\n  [a-zA-Z]/) + optStart + 1; // next top-level settings key
-const optionsText = yaml.slice(optStart, optEnd);
-const blocks = optionsText.split(/(?=\n    -\n      __assoc__:)/).slice(1); // first chunk is the "options:" line
 const yamlStr = v => `'${String(v).replace(/'/g, "''")}'`;
 const valueOf = b => (b.match(/- value\n\s+- '?([^'\n]*)'?/) || [])[1];
 
-const report = [];
-let newBlocks = blocks.map(b => {
-  const v = valueOf(b);
-  const sw = swatches.find(s => s.value === v);
-  if (!sw) { report.push(`  keep   ${v} (no matching .${v} rule in ${SCHEME_FILE}; left unchanged)`); return b; }
-  // Set the option to an image visual with the generated URL.
-  let nb = b
-    .replace(/(- visualType\n\s+- ).*/, `$1image`)
-    .replace(/(- imageUrl\n\s+- ).*/, `$1${yamlStr(sw.url)}`);
-  report.push(`  ${nb === b ? 'same  ' : 'update'} ${v}`);
-  return nb;
-});
-
-const missing = swatches.filter(s => !blocks.some(b => valueOf(b) === s.value));
-for (const s of missing) {
-  if (!ADD) { report.push(`  MISSING ${s.value} (scheme has no field option; rerun with --add to create it)`); continue; }
-  // Default label: "color-theme-high-contrast" → "High Contrast Mode" (override with --label).
-  const label = labels[s.value] ||
-    s.value.replace(/^color-theme-/, '').split('-').map(w => w[0].toUpperCase() + w.slice(1)).join(' ') + ' Mode';
-  const pairs = [['label', yamlStr(label)], ['value', s.value], ['description', "''"], ['visualType', 'image'],
-    ['icon', "''"], ['imageUrl', yamlStr(s.url)], ['imageAlt', "''"], ['surfaceValue', "''"],
-    ['surfaceSecondary', "''"], ['surfaceAngle', "''"], ['category', "''"], ['explanation', "''"],
-    ['default', "''"], ['disabled', "''"]];
-  newBlocks.push('\n    -\n      __assoc__:' + pairs.map(([k, v]) => `\n        -\n          - ${k}\n          - ${v}`).join(''));
-  report.push(`  add    ${s.value} as "${label}"`);
-}
-
-const newYaml = yaml.slice(0, optStart) + optionsText.split(/(?=\n    -\n      __assoc__:)/)[0] + newBlocks.join('') + yaml.slice(optEnd);
-
-console.log(`Default button background: ${buttonVar}`);
-for (const s of swatches) console.log(`  .${s.value}: bg ${s.colors.bg}, text ${s.colors.text}, link ${s.colors.link}, button ${s.colors.button}`);
-console.log(`\n${fieldPath}:`);
-console.log(report.join('\n'));
-
-if (WRITE) {
-  if (newYaml !== yaml) {
-    fs.writeFileSync(path.join(ROOT, fieldPath), newYaml);
-    console.log('\nWritten. Apply with: ddev mutagen sync && ddev craft project-config/apply');
-  } else {
-    console.log('\nNo changes needed.');
+for (const handle of FIELD_HANDLES) {
+  const fieldFile = fs.readdirSync(path.join(ROOT, FIELD_DIR)).find(f => f.startsWith(`${handle}--`));
+  if (!fieldFile) throw new Error(`No ${FIELD_DIR}/${handle}--*.yaml`);
+  const fieldPath = path.join(FIELD_DIR, fieldFile);
+  const yaml = read(fieldPath);
+  if (!/type: verbb\\buttonbox\\fields\\VisualChoice/.test(yaml)) {
+    throw new Error(`${fieldPath} is not a Button Box Visual Choice field`);
   }
-} else {
-  console.log(`\nDry run${newYaml !== yaml ? ' (changes pending)' : ' (already up to date)'}. Add --write to save.`);
+
+  // Craft writes each option as an `__assoc__` list of [key, value] pairs. Split the options list into blocks.
+  const optStart = yaml.indexOf('\n  options:\n');
+  const optEnd = yaml.slice(optStart + 1).search(/\n  [a-zA-Z]/) + optStart + 1; // next top-level settings key
+  const optionsText = yaml.slice(optStart, optEnd);
+  const blocks = optionsText.split(/(?=\n    -\n      __assoc__:)/).slice(1); // first chunk is the "options:" line
+
+  const report = [];
+  const newBlocks = blocks.map(b => {
+    const v = valueOf(b);
+    const sw = swatches.find(s => s.value === v);
+    if (!sw) { report.push(`  keep   ${v} (no matching .${v} rule in ${SCHEME_FILE}; left unchanged)`); return b; }
+    // Set the option to an image visual with the generated URL.
+    const nb = b
+      .replace(/(- visualType\n\s+- ).*/, `$1image`)
+      .replace(/(- imageUrl\n\s+- ).*/, `$1${yamlStr(sw.url)}`);
+    report.push(`  ${nb === b ? 'same  ' : 'update'} ${v}`);
+    return nb;
+  });
+
+  const missing = swatches.filter(s => !blocks.some(b => valueOf(b) === s.value));
+  for (const s of missing) {
+    if (!ADD) { report.push(`  MISSING ${s.value} (scheme has no field option; rerun with --add to create it)`); continue; }
+    // Default label: "color-theme-high-contrast" → "High Contrast Mode" (override with --label).
+    const label = labels[s.value] ||
+      s.value.replace(/^color-theme-/, '').split('-').map(w => w[0].toUpperCase() + w.slice(1)).join(' ') + ' Mode';
+    const pairs = [['label', yamlStr(label)], ['value', s.value], ['description', "''"], ['visualType', 'image'],
+      ['icon', "''"], ['imageUrl', yamlStr(s.url)], ['imageAlt', "''"], ['surfaceValue', "''"],
+      ['surfaceSecondary', "''"], ['surfaceAngle', "''"], ['category', "''"], ['explanation', "''"],
+      ['default', "''"], ['disabled', "''"]];
+    newBlocks.push('\n    -\n      __assoc__:' + pairs.map(([k, v]) => `\n        -\n          - ${k}\n          - ${v}`).join(''));
+    report.push(`  add    ${s.value} as "${label}"`);
+  }
+
+  const newYaml = yaml.slice(0, optStart) + optionsText.split(/(?=\n    -\n      __assoc__:)/)[0] + newBlocks.join('') + yaml.slice(optEnd);
+
+  console.log(`\n${fieldPath}:`);
+  console.log(report.join('\n'));
+  if (WRITE) {
+    if (newYaml !== yaml) {
+      fs.writeFileSync(path.join(ROOT, fieldPath), newYaml);
+      console.log('  Written.');
+    } else {
+      console.log('  No changes needed.');
+    }
+  } else {
+    console.log(`  Dry run${newYaml !== yaml ? ' (changes pending)' : ' (already up to date)'}.`);
+  }
 }
+console.log(WRITE
+  ? '\nApply with: ddev mutagen sync && ddev craft project-config/apply'
+  : '\nAdd --write to save.');
 
 // ---- 6. Optional preview page ----
 if (PREVIEW) {

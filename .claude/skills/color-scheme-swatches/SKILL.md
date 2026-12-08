@@ -1,12 +1,17 @@
 ---
 name: color-scheme-swatches
-description: Regenerate the preview-image swatches (SVG data URLs) for the Button Box "Color Scheme" field from the color schemes in src/css/app-theme-project.css, write them into the field's project config, and apply it. Use when the user asks to update, regenerate or refresh the color scheme swatches/previews, or after color schemes are added or their colors change.
+description: Regenerate the preview-image swatches (SVG data URLs) for the Button Box "Color Scheme" and "Page Header Color Scheme" fields from the color schemes in src/css/app-theme-project.css, write them into the field's project config, and apply it. Use when the user asks to update, regenerate or refresh the color scheme swatches/previews, or after color schemes are added or their colors change.
 ---
 
 # Color Scheme swatches
 
-The Color Scheme field (`colorScheme`, a Button Box Visual Choice field shown as swatches) shows one preview image
-per scheme. Each image is an SVG data URL built from that scheme's CSS variables:
+Two Button Box Visual Choice fields, shown as swatches, offer the color schemes:
+- **Color Scheme** (`colorScheme`), on sections and blocks.
+- **Page Header Color Scheme** (`pageHeaderColorScheme`), on Pages. It was converted from Pickture.
+
+Both get the same swatches: one preview image per scheme. The handles are listed in `FIELD_HANDLES` at the top of
+`generate.mjs`; add any new scheme-picker field there. Each image is an SVG data URL built from that scheme's CSS
+variables:
 
 | Part of the tile | Comes from |
 |---|---|
@@ -55,6 +60,8 @@ Run everything from the project root.
 - **Colors:** any CSS color is allowed (`#hex`, `rgb()`, `oklch()`), as long as it ends up in a `--color-*` token in an
   `@theme` block or is set directly in the scheme rule. A `var()` the script can't resolve stops it with an error
   naming the variable.
-- **Field type:** the script refuses to run if the field isn't a Button Box Visual Choice field.
+- **Field type:** the script refuses to run if either field isn't a Button Box Visual Choice field.
+- **`--add`:** adds a missing scheme to every field in `FIELD_HANDLES`. If a scheme should appear in only one of
+  them, add it to that field in the control panel and run the script without `--add`.
 - **CP sizing rule:** the 48×32 swatch-size CSS in `modules/iconvolumesvg/IconVolumeSvg.php` only applies to fields
   that also contain solid colour swatches, so these square images aren't affected.
