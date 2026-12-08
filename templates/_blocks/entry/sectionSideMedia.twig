@@ -1,159 +1,61 @@
 {#
 /**
- * Tilt Boilermaker - Side by Side Photo Section Template
+ * Tilt Boilermaker - Side by Side Media Section Template
  * -----
- * Loads the appropriate page partial or the default
- * 
- * @author    TILT, LLC <support@tiltbuilt.com>
- * @copyright Copyright (c) 2019, TILT, LLC
- * @link      https://tiltbuilt.com
+ * A section split into content on one side and full-bleed media (photo or video) on the other.
+ *
+ * SPLIT LAYOUT REWORK: the layout now comes from one field, Layout (handle splitLayout, type Split Layout:
+ * modules/sitemodule/fields/SplitLayout.php, value object fields/data/SplitLayoutData.php). It replaced:
+ *   - the Content Position - Small Devices lightswitch        → phone order (Phone tab)
+ *   - the Content Column Layout matrix                        → content width / side / alignment (Tablet+ tabs)
+ *   - Frame Aspect Ratio, Media Position, the Image/Video
+ *     Settings matrices and Media Aspect Ratio                → frame minimum ratio and media position (every tab)
+ * The old ~150 lines of settings tracking here are gone. They also had bugs that meant most per-breakpoint media
+ * settings never applied (device sizes compared against `key|slice(1)`, replacement images stored under the wrong
+ * key, items-* alignment on a non-flex column, object-* classes that weren't safelisted, empty <source> srcsets).
+ *
+ * LAYOUT
+ * - Phones: both sides full width, stacked. The phone order (content or media first) is also the HTML order.
+ * - Tablet and up: side by side. The content column gets its width (default half) and side (default: follows the
+ *   phone order); the media column gets the remaining width and the other side. Classes come from the field.
+ *
+ * MEDIA SIDE: COVERS ITS WHOLE SIDE, FRAME RATIO IS A MINIMUM
+ * - .side-media-frame is an empty element with the frame's aspect ratio (aspect-* classes, per breakpoint). It
+ *   gives the media column its MINIMUM height, so a short section doesn't leave the photo as a thin sliver.
+ * - The grid row is as tall as its tallest item, and the media column stretches to it. With a lot of content the
+ *   media side simply grows with the content; content is never cropped or hidden.
+ * - The photo/video is absolutely positioned over the whole media column with object-fit: cover, so it always fills
+ *   it top to bottom and side to side. The media position (object-* classes) picks the focal point that stays in view.
+ * - Styles: .side-media-* in src/css/components/page-section.css.
  */
 #}
 
 {# Load in global macros for use across all Twig templates #}
 {% import '_macros/globalMacros' as gMacros %}
 
-{# Class output macros #}
-{% macro contentClasses(classSettings) %}
-	{% set contentClasses = [] %}
-	{% for key, value in classSettings %}		
-		{% switch value.columnWidth %}
-			{% case '1/6' %}
-				{% set colSizeClass = 'col-span-2' %}				
-			{% case '1/4' %}
-				{% set colSizeClass = 'col-span-3' %}				
-			{% case '1/3' %}
-				{% set colSizeClass = 'col-span-4' %}				
-			{% case '5/12' %}
-				{% set colSizeClass = 'col-span-5' %}				
-			{% case '1/2' %}
-				{% set colSizeClass = 'col-span-6' %}				
-			{% case '7/12' %}
-				{% set colSizeClass = 'col-span-7' %}				
-			{% case '2/3' %}
-				{% set colSizeClass = 'col-span-8' %}				
-			{% case '3/4' %}
-				{% set colSizeClass = 'col-span-9' %}				
-			{% case '5/6' %}
-				{% set colSizeClass = 'col-span-10' %}				
-			{% case 'full' %}
-				{% set colSizeClass = 'col-span-12' %}				
-		{% endswitch %}
-		{% set contentClasses = contentClasses|merge([key ~ ':' ~ colSizeClass]) %}
-		{% set contentClasses = contentClasses|merge([key ~ ':' ~ value.verticalAlignment]) %}
-		{% set contentClasses = contentClasses|merge([key ~ ':' ~ value.contentPosition]) %}			
-	{% endfor %}
-	{{- contentClasses|join(' ') -}}
-{% endmacro contentClasses %}
+{# PERF (LCP): `aboveFold` is passed down from pages/_entry.twig (or a parent component) when this block renders at the top of the page ('priority' or 'eager', see the levels explained there). Default false keeps the old lazy background loading. It is also passed on to nested components' render() calls below (where they exist). #}
+{% set aboveFold = aboveFold ?? false %}
 
-{% macro mediaColClasses(classSettings) %}
-	{% set mediaColClasses = [] %}
-	{% set contentClasses = [] %}
-	{% for key, value in classSettings %}		
-		{% switch value.columnWidth %}
-			{% case '1/6' %}
-				{% set colSizeClass = 'col-span-10' %}				
-			{% case '1/4' %}
-				{% set colSizeClass = 'col-span-9' %}				
-			{% case '1/3' %}
-				{% set colSizeClass = 'col-span-8' %}				
-			{% case '5/12' %}
-				{% set colSizeClass = 'col-span-7' %}				
-			{% case '1/2' %}
-				{% set colSizeClass = 'col-span-6' %}				
-			{% case '7/12' %}
-				{% set colSizeClass = 'col-span-5' %}				
-			{% case '2/3' %}
-				{% set colSizeClass = 'col-span-4' %}				
-			{% case '3/4' %}
-				{% set colSizeClass = 'col-span-3' %}				
-			{% case '5/6' %}
-				{% set colSizeClass = 'col-span-2' %}				
-			{% case 'full' %}
-				{% set colSizeClass = 'col-span-12' %}				
-		{% endswitch %}
-		{% set mediaColClasses = mediaColClasses|merge([key ~ ':' ~ colSizeClass]) %}					
-	{% endfor %}	
-	{{- mediaColClasses|join(' ') -}}
-{% endmacro mediaColClasses %}
+{# SPLIT LAYOUT: the layout field's value (SplitLayoutData). Its getters return ready-made class strings. #}
+{% set layout = entry.splitLayout %}
+{% set breakpoints = {'md': 768, 'lg': 1024, 'xl': 1280, '2xl': 1536} %}
 
-
-{# CREATE TRACKER ARRAY FOR ALL SETTINGS THAT STARTS WITH DEFAULTS #}
-
-{% set adjSettings = entry.contentColumnLayout.eagerly().all() %}
+{# Media: one photo or video for every screen size (per-size replacement media was dropped with the old matrices) #}
 {% if entry.mediaType %}
 	{% set mediaAsset = entry.defaultVideo.eagerly().one() %}
-	{% set mediaSettings = entry.videoSettings.eagerly().all() %}
 {% else %}
 	{% set mediaAsset = entry.defaultPhoto.eagerly().one() %}
-	{% set mediaSettings = entry.imageSettings.eagerly().all() %}
 {% endif %}
 
-{% if entry.contentPositionSmall %}
-	{% set positionClass = 'order-last' %}
+{# The media's own ratio, for the "Auto" frame option (aspect-(--side-media-ratio)) and for image sizing below.
+   Videos often have no stored dimensions, so they fall back to 16:9. #}
+{% if mediaAsset and mediaAsset.width and mediaAsset.height %}
+	{% set mediaRatio = mediaAsset.width / mediaAsset.height %}
+	{% set mediaRatioCss = mediaAsset.width ~ ' / ' ~ mediaAsset.height %}
 {% else %}
-	{% set positionClass = 'order-first' %}
+	{% set mediaRatio = 16 / 9 %}
+	{% set mediaRatioCss = '16 / 9' %}
 {% endif %}
-
-{% if entry.frameAspect != '' %}
-	{% set frameClass = entry.frameAspect %}
-{% else %}
-	{% set frameClass = 'video' %}
-{% endif %}
-
-{% if entry.mediaPosition != '' %}
-	{% set posClass = 'object-' ~ entry.mediaPosition %}
-{% else %}
-	{% set posClass = 'object-center' %}
-{% endif %}
-
-{% set allSettings = {
-	'md': {'columnWidth': '1/2', 'contentPosition': positionClass, 'gap': 'gap-section-x-base', 'verticalAlignment': 'self-center', 'mediaPosition': posClass, 'mediaAspect': 'video', 'frameAspect': frameClass, 'mediaAsset': null},
-	'lg': {'columnWidth': '1/2', 'contentPosition': positionClass, 'gap': 'gap-section-x-base', 'verticalAlignment': 'self-center', 'mediaPosition': posClass, 'mediaAspect': 'video', 'frameAspect': frameClass, 'mediaAsset': null},
-	'xl': {'columnWidth': '1/2', 'contentPosition': positionClass, 'gap': 'gap-section-x-base', 'verticalAlignment': 'self-center', 'mediaPosition': posClass, 'mediaAspect': 'video', 'frameAspect': frameClass, 'mediaAsset': null},
-	'2xl': {'columnWidth': '1/2', 'contentPosition': positionClass, 'gap': 'gap-section-x-base', 'verticalAlignment': 'self-center', 'mediaPosition': posClass, 'mediaAspect': 'video', 'frameAspect': frameClass, 'mediaAsset': null},
-} %}
-
-{% set newSettings = {'columnWidth': '1/2', 'contentPosition': positionClass, 'gap': 'gap-section-x-base', 'verticalAlignment': 'self-center', 'mediaPosition': posClass, 'mediaAspect': 'video', 'frameAspect': frameClass, 'mediaAsset': null} %}
-{#cycle through sizes in order and compare settings from field to defaults, if they don't match, replace in the newSettings object to keep track of settings across sites then write to classSettings list when each cycle finishes #}
-{% for key, value in allSettings %} 
-	{% for layoutSetting in adjSettings %}		
-		{% if layoutSetting.deviceSize == key %}			
-			{% if layoutSetting.columnWidth != newSettings.columnWidth and layoutSetting.columnWidth != '' %}
-				{% set newSettings = newSettings|merge({'columnWidth': (layoutSetting.columnWidth.value)}) %}			
-			{% endif %}
-			{% if layoutSetting.gutterSize != newSettings.gap and layoutSetting.gutterSize != '' %}
-				{% set newSettings = newSettings|merge({'gap': 'gap-section-x-' ~ (layoutSetting.gutterSize.value)}) %}			
-			{% endif %}
-			{% if layoutSetting.columnPosition != newSettings.contentPosition and layoutSetting.columnPosition != '' %}
-				{% set newSettings = newSettings|merge({'contentPosition': (layoutSetting.columnPosition.value)}) %}			
-			{% endif %}
-			{% if layoutSetting.verticalAlignment != newSettings.verticalAlignment and layoutSetting.verticalAlignment != '' %}
-				{% set newSettings = newSettings|merge({'verticalAlignment': (layoutSetting.verticalAlignment.value)}) %}			
-			{% endif %}			
-		{% endif %}		
-	{% endfor %}
-	{% for mediaSetting in mediaSettings %}					
-		{% if mediaSetting.deviceSize == key|slice(1) %}				
-			{% if mediaSetting.frameAspect != newSettings.frameAspect and mediaSetting.frameAspect != '' %}				
-				{% set newSettings = newSettings|merge({'frameAspect': (mediaSetting.frameAspect.value)}) %}			
-			{% endif %}
-			{% if not entry.mediaType %}
-				{% if mediaSetting.mediaAspect != newSettings.mediaAspect and mediaSetting.mediaAspect != '' %}				
-					{% set newSettings = newSettings|merge({'mediaAspect': (mediaSetting.mediaAspect.value)}) %}			
-				{% endif %}
-			{% endif %}
-			{% if mediaSetting.mediaPosition != newSettings.mediaPosition and mediaSetting.mediaPosition != '' %}				
-				{% set newSettings = newSettings|merge({'mediaPosition': 'object-' ~ (mediaSetting.mediaPosition.value)}) %}			
-			{% endif %}
-			{% if mediaSetting.imageAsset is not empty %}
-				{% set newImg = mediaSetting.imageAsset.eagerly().one() %}
-				{% set newSettings = newSettings|merge({'imageAsset': (newImg)}) %}
-			{% endif %}	
-		{% endif %}		
-	{% endfor %}
-	{% set allSettings = allSettings|merge({(key): (newSettings)}) %}
-{% endfor %}
 
 
 {# Create array for classes to pass to macros for section #}
@@ -173,7 +75,7 @@
 {# Set color classes #}
 {% set colorClasses = [] %}
 {% if entry.colorScheme|length %}
-	{% set colorScheme = entry.colorScheme %}		
+	{% set colorScheme = entry.colorScheme %}
 {% else %}
 	{% set colorScheme = "color-theme-default" %}
 {% endif %}
@@ -186,211 +88,139 @@
 {% endif %}
 {% set sectionClassList = sectionClassList|merge(colorClasses) %}
 
-{# add row gutter classes #}
-{% for key, value in allSettings %} 
-	{% set sectionClassList = sectionClassList|merge([(key) ~ ':' ~ (value.gap)]) %}
-{% endfor %}
+{# Column gap once the sides sit next to each other (the old template added this from md up; there was never a
+   setting for it) #}
+{% set sectionClassList = sectionClassList|merge(['md:gap-section-x-base']) %}
 
 
-
-{# SET SIZETRACKER #}
-
+{# SET SIZETRACKER for the content side's nested components (image sizes inside the content): 90vw on phones, the
+   content column's share of it from md up. #}
 {% set sizeTracker = {
 	'df': {'size': 90, 'unit': 'vw'},
 	'xs': {'size': 90, 'unit': 'vw'},
 	'sm': {'size': 90, 'unit': 'vw'},
-	'md': {'size': 90, 'unit': 'vw'},
-	'lg': {'size': 90, 'unit': 'vw'},
-	'xl': {'size': 90, 'unit': 'vw'},
-	'2xl': {'size': 90, 'unit': 'vw'},
 } %}
-
-{% for key, value in allSettings %}
-	{% set startWidth = sizeTracker[(key)].size %}
-	{% set unit = sizeTracker[(key)].unit %}
-	{% set endWidth = '' %}
-	{% switch allSettings[(key)].columnWidth %}
-		{% case '1/6' %}
-			{% set endWidth = (startWidth * 0.16666667)|round %}
-		{% case '1/4' %}
-			{% set endWidth = (startWidth * 0.25)|round %}
-		{% case '1/3' %}
-			{% set endWidth = (startWidth * 0.33333333)|round %}
-		{% case '5/12' %}
-			{% set endWidth = (startWidth * 0.41666667)|round %}
-		{% case '1/2' %}
-			{% set endWidth = (startWidth * 0.5)|round %}
-		{% case '7/12' %}
-			{% set endWidth = (startWidth * 0.58333333)|round %}
-		{% case '2/3' %}
-			{% set endWidth = (startWidth * 0.66666667)|round %}
-		{% case '3/4' %}
-			{% set endWidth = (startWidth * 0.75)|round %}
-		{% case '5/6' %}
-			{% set endWidth = (startWidth * 0.83333333)|round %}
-		{% case 'full' %}
-			{% set endWidth = startWidth %}			
-	{% endswitch %}
-	{% set sizeTracker = sizeTracker|merge({(key):{'size': endWidth, 'unit': unit}}) %}
+{% for bp in breakpoints|keys %}
+	{% set sizeTracker = sizeTracker|merge({(bp): {'size': (90 * layout.contentSpan(bp) / 12)|round, 'unit': 'vw'}}) %}
 {% endfor %}
 
-<section id="{{blockId}}" class="{{- blockClass }} {{ gMacros.displayClasses(entry.display)}} {{ gMacros.spacingClasses(entry.margins, true) }} {{ sectionClassList|join(' ') }} {{ entry.customClasses }}" {{ gMacros.attributesOut(entry.customAttributes) }}>	
-		
-	<div class="side-media-content {{positionClass}} {{ _self.contentClasses(allSettings) }} {{ gMacros.typeClasses(entry.typeSettings) }} {{ gMacros.spacingClasses(entry.padding, true) }}">			
+
+{# MEDIA IMAGE SIZES: how wide the photo is drawn at each breakpoint, so the browser downloads enough pixels.
+   With object-fit: cover, a photo wider than its frame is scaled to the frame's HEIGHT, so it's drawn wider than the
+   column: width needed = column width × (photo ratio ÷ frame ratio) when that's more than 1. Uses the frame's minimum
+   ratio, which is the usual case (a taller side from long content needs more, but can't be known in advance). #}
+{% set sizeParts = [] %}
+{% for bp, minPx in breakpoints|reverse(true) %}
+	{% set frame = layout.resolve(bp, 'f') %}
+	{% set frameRatio = frame == 'auto' ? mediaRatio : (frame == 'square' ? 1 : (frame == 'video' ? 16 / 9 : (frame|split('/')|first) / (frame|split('/')|last))) %}
+	{% set factor = max(1, mediaRatio / frameRatio) %}
+	{% set sizeParts = sizeParts|merge(['(min-width: ' ~ minPx ~ 'px) ' ~ (100 * layout.mediaSpan(bp) / 12 * factor)|round ~ 'vw']) %}
+{% endfor %}
+{% set frame = layout.resolve('df', 'f') %}
+{% set frameRatio = frame == 'auto' ? mediaRatio : (frame == 'square' ? 1 : (frame == 'video' ? 16 / 9 : (frame|split('/')|first) / (frame|split('/')|last))) %}
+{% set sizeParts = sizeParts|merge([(100 * max(1, mediaRatio / frameRatio))|round ~ 'vw']) %}
+{% set mediaSizes = sizeParts|join(', ') %}
+
+
+{# Content and media sides. The phone order is the HTML order; from md up the order-* classes place each side. #}
+{% set contentSide %}
+	<div class="side-media-content {{ layout.contentClasses }} {{ gMacros.typeClasses(entry.typeSettings) }} {{ gMacros.spacingClasses(entry.padding, true) }}">
 		<div class="@container">
 		{% for chunk in entry.elementContent %}
 			{% if chunk.type == 'markup' %}
-				{{chunk|raw|retconAttr(['ul'], { 'class' : 'bullet-list' }, false)|typogrify}}				
+				{{chunk|raw|retconAttr(['ul'], { 'class' : 'bullet-list' }, false)|typogrify}}
 			{% else %}
-				{{ chunk.entry.render({					
+				{{ chunk.entry.render({
 					'colorScheme': colorScheme,
-					'sizeTracker': sizeTracker
+					'sizeTracker': sizeTracker,
+					'aboveFold': aboveFold
 				}) }}
 			{% endif %}
 		{% endfor %}
-		</div>						
-	</div>
-	
-	<div class="side-media-media {{ _self.mediaColClasses(allSettings) }}">
-		<div class="@container">
-		{% set mediaClasses = ['w-full', 'h-full', 'object-cover'] %}
-		{% if entry.mediaPosition != '' %}
-			{% set mediaClasses = mediaClasses|merge(['object-' ~ entry.mediaPosition]) %}
-		{% endif %}
-		{% if entry.frameAspect != '' %}
-			{% set mediaClasses = mediaClasses|merge(['aspect-' ~ entry.frameAspect]) %}
-		{% endif %}
-		{% for key, value in allSettings %}
-			{% set mediaClasses = mediaClasses|merge([key ~ ':' ~ value.mediaPosition]) %}
-			{% set mediaClasses = mediaClasses|merge([key ~ ':aspect-' ~ value.frameAspect]) %}
-		{% endfor %}
-		{% if entry.mediaType %}
-			<video          
-			  class="{{ mediaClasses|join(' ') }}"
-			  aria-hidden="true"
-			  role="presentation"
-			  preload="{{entry.lazyLoadImg ? 'metadata' : 'auto'}}"
-			  autoplay playsinline muted loop
-			  src="{{ mediaAsset.url }}"
-			  type="{{ mediaAsset.mimeType }}"
-			  loading="{{entry.lazyLoadImg ? 'lazy' : 'eager'}}"			  
-			></video>
-		{% else %}
-			<picture class="w-full relative">
-				{% if entry.mediaAspect == '' %}
-					{% set defAspect = 'video' %}
-				{% else %}
-					{% set defAspect = entry.mediaAspect %}
-				{% endif %}
-				{% set currentAspect = defAspect %}
-				{% set srcObjects =  {
-					'df': {'minSize': 0, 'aspect': currentAspect, 'image': mediaAsset, 'sizes': '100vw'},
-					'xs': {'minSize': 320, 'aspect': null, 'image': null, 'sizes': '100vw'},
-					'sm': {'minSize': 640, 'aspect': null, 'image': null, 'sizes': '100vw'},
-					'md': {'minSize': 768, 'aspect': null, 'image': null, 'sizes': '100vw'},
-					'lg': {'minSize': 1024, 'aspect': null, 'image': null, 'sizes': '100vw'},
-					'xl': {'minSize': 1280, 'aspect': null, 'image': null, 'sizes': '100vw'},
-					'2xl': {'minSize': 1536, 'aspect': null, 'image': null, 'sizes': '100vw'},		
-				} %}
-
-				{% for key, setting in allSettings %}
-					{% set newKey = key %}					
-					{% set origSrcObject = srcObjects[newKey] %}
-					{% set newSrcObject = origSrcObject %}
-					{% switch setting.columnWidth %}
-						{% case '1/6' %}
-							{% set imgSizeMultiplier = '5/6' %}
-						{% case '1/4' %}
-							{% set imgSizeMultiplier = '3/4' %}
-						{% case '1/3' %}
-							{% set imgSizeMultiplier = '2/3' %}
-						{% case '5/12' %}
-							{% set imgSizeMultiplier = '7/12' %}
-						{% case '1/2' %}
-							{% set imgSizeMultiplier = '1/2' %}
-						{% case '7/12' %}
-							{% set imgSizeMultiplier = '5/12' %}
-						{% case '2/3' %}
-							{% set imgSizeMultiplier = '1/3' %}
-						{% case '3/4' %}
-							{% set imgSizeMultiplier = '1/4' %}
-						{% case '5/6' %}
-							{% set imgSizeMultiplier = '1/6' %}
-						{% case 'full' %}
-							{% set imgSizeMultiplier = '1' %}
-					{% endswitch %}
-					{% set sizeVal = "calc(100vw * " ~ imgSizeMultiplier ~ ")" %}
-					{% set newSrcObject = newSrcObject|merge({'sizes': sizeVal}) %}
-					{% if setting.mediaAsset != null or setting.mediaAspect != null %}
-						{% if setting.mediaAsset != null %}
-							{% set image = setting.mediaAsset %}
-							{% set newSrcObject = newSrcObject|merge({'image': image}) %}
-						{% endif %}
-						{% if setting.mediaAspect != '' %}				
-							{% set currentAspect = setting.mediaAspect %}
-							{% set newSrcObject = newSrcObject|merge({'aspect': currentAspect}) %}						
-						{% endif %}												
-					{% endif %}
-					{% set srcObjects = srcObjects|merge({(newKey): newSrcObject}) %}					
-				{% endfor %}
-				
-				{% set sizeAttr = '' %}
-				{% for key, src in srcObjects|reverse %}
-					{% set sizeAttr = sizeAttr ~ '(min-width: ' ~ src.minSize ~ 'px) ' ~ src.sizes ~ ',' %}
-				{% endfor %}
-
-				{% for sizeKey, srcSettings in srcObjects|reverse %}		
-					{% if srcSettings.image != null or srcSettings.aspect != null %}
-						{% if srcSettings.aspect == 'auto' or srcSettings.aspect == '' %}
-							{% set xForm = 'contentImage' %}				
-						{% else %}
-							{% set xForm = 'image-' ~ srcSettings.aspect %}				
-						{% endif %}
-						{% set transformedImages = craft.imagerx.transformImage(srcSettings.image, xForm) %}
-						{% if sizeKey == 'df' %}
-							{% if srcSettings.aspect == 'auto' or srcSettings.aspect == '' %}				
-								{% set xFormWidth = srcSettings.image.width %}
-								{% set xFormHeight = srcSettings.image.height %}
-							{% else %}				
-								{% if srcSettings.aspect == 'video' %}
-									{% set numerator = 16 %}
-									{% set denominator = 9 %} 
-								{% elseif srcSettings.aspect == 'square' %}
-									{% set numerator = 1 %}
-									{% set denominator = 1 %} 
-								{% else %}
-									{% set numerator = srcSettings.aspect|split('/')|first %}
-									{% set denominator = srcSettings.aspect|split('/')|last %}        
-								{% endif %}
-								{% set xFormWidth = srcSettings.image.width %}				
-								{% set xFormHeight = (srcSettings.image.width * denominator) / numerator %}				
-							{% endif %}
-							
-							<img src="{{ craft.imager.placeholder({width: xFormWidth, height: xFormHeight}) }}"
-								width="{{xFormWidth}}"
-								height="{{xFormHeight}}"								
-								{% if not entry.lazyLoadImg %}        
-									fetchpriority="high"
-									sizes="{{sizeAttr}}"
-								{% else %}
-									sizes="auto"     
-								{% endif %}    
-								srcset="{{ craft.imager.srcset(transformedImages) }}"
-								alt="{{ entry.altText }}"
-								class="{{mediaClasses|join(' ')}}"
-								loading="{{entry.lazyLoadImg ? 'lazy' : 'eager'}}"
-								decoding="async"
-							>
-						{% else %}
-							<source sizes="{{entry.lazyLoadImg ? 'auto' : sizeAttr}}" media="(min-width: {{srcSettings.minSize}}px)" srcset="{{ craft.imager.srcset(transformedImages) }}" {% if craft.imager.serverSupportsWebp() %}type="image/webp"{% endif %}>
-						{% endif %}
-					{% endif %}
-				{% endfor %}
-
-			</picture>
-		{% endif %}
 		</div>
-	</div>		
-	
-</section>
+	</div>
+{% endset %}
 
+{% set mediaSide %}
+	<div class="side-media-media {{ layout.mediaClasses }}">
+		{# Minimum-height frame: its aspect ratio sets how short the media side can get #}
+		<div class="side-media-frame {{ layout.frameClasses }}" style="--side-media-ratio: {{ mediaRatioCss }}"></div>
+		{% set mediaClasses = ['side-media-asset', layout.positionClasses] %}
+		{% if mediaAsset %}
+			{% if entry.mediaType %}
+				{# PERF (LCP): Use the optional Video Poster as the video's `poster`, so a frame shows straight away and
+				   there is an image for LCP instead of an empty box until the video decodes. #}
+				{% set videoPoster = entry.videoPoster.eagerly().one() %}
+				{% set posterUrl = null %}
+				{% if videoPoster is not null and videoPoster.kind == 'image' %}
+					{% if videoPoster.mimeType == 'image/svg+xml' %}
+						{% set posterUrl = videoPoster.url %}
+					{% else %}
+						{% set posterXform = {'width': 1200} %}
+						{% if craft.imager.serverSupportsWebp() %}
+							{% set posterXform = posterXform|merge({'format': 'webp'}) %}
+						{% endif %}
+						{% set posterUrl = craft.imagerx.transformImage(videoPoster, posterXform).url %}
+					{% endif %}
+				{% endif %}
+				{# PERF: Lazy video loading. When "Lazy Load Image" is on (the default), the video gets `data-src` +
+				   `data-lazy-video` + preload="none" in place of `src`, and the LAZY VIDEOS block in app.js sets the
+				   src as it nears the viewport. With the switch off (media at the top of the page), it keeps a real src.
+				   SPLIT LAYOUT: removed the invalid `type` attribute (it only belongs on <source>). #}
+				<video
+				  class="{{ mediaClasses|join(' ') }}"
+				  aria-hidden="true"
+				  role="presentation"
+				  {% if entry.lazyLoadImg %}
+				  preload="none"
+				  data-lazy-video
+				  data-src="{{ mediaAsset.url }}"
+				  {% else %}
+				  preload="auto"
+				  src="{{ mediaAsset.url }}"
+				  {% endif %}
+				  autoplay playsinline muted loop
+				  {% if posterUrl %}poster="{{ posterUrl }}"{% endif %}
+				></video>
+			{% else %}
+				{# One uncropped image (contentImage-2400 transforms, 320-2400px): the cover crop and media position decide
+				   what shows, so a pre-cropped transform per aspect ratio is no longer needed.
+				   - sizes: always the computed list (mediaSizes, above), never "auto". IMAGE SIZING FIX: other templates
+				     prefix lazy images with "auto, ", which makes Chrome size the image from its layout WIDTH. Here the
+				     photo is scaled to COVER its frame, so when the frame is squarer than the photo it's drawn wider than
+				     its box, and the width-based pick was too small (soft): e.g. a 16:9 photo in a 390px square frame
+				     needs a ~700px file and got 420px. mediaSizes already allows for that scaling.
+				   - isPriority: fetchpriority="high" only when this section is the hero (aboveFold == 'priority') and
+				     lazy loading is off. #}
+				{% set useWebp = craft.imager.serverSupportsWebp() %}
+				{# IMAGE SIZING: the contentImage-2400 transform (config/imager-x-transforms.php) is contentImage with sizes
+				   up to 2400px instead of 1600, for the extra width the cover crop can need on high-density screens. #}
+				{% set transformedImages = craft.imagerx.transformImage(mediaAsset, 'contentImage-2400' ~ (useWebp ? '-webp' : '')) %}
+				{% set sizesOut = mediaSizes %}
+				{% set aboveFoldVal = aboveFold ?? false %}
+				{% set isPriority = not entry.lazyLoadImg and (aboveFoldVal == 'priority' or aboveFoldVal is same as(true)) %}
+				<img src="{{ craft.imager.placeholder({width: mediaAsset.width, height: mediaAsset.height}) }}"
+					width="{{ mediaAsset.width }}"
+					height="{{ mediaAsset.height }}"
+					{% if isPriority %}fetchpriority="high"{% endif %}
+					sizes="{{ sizesOut }}"
+					srcset="{{ craft.imager.srcset(transformedImages) }}"
+					alt="{{ entry.altText }}"
+					class="{{ mediaClasses|join(' ') }}"
+					loading="{{ entry.lazyLoadImg ? 'lazy' : 'eager' }}"
+					{% if not isPriority %}decoding="async"{% endif %}
+				>
+			{% endif %}
+		{% endif %}
+	</div>
+{% endset %}
+
+<section id="{{blockId}}" class="{{- blockClass }} {{ gMacros.displayClasses(entry.display)}} {{ gMacros.spacingClasses(entry.margins, true) }} {{ sectionClassList|join(' ') }} {{ entry.customClasses }}" {{ gMacros.attributesOut(entry.customAttributes) }}>
+	{% if layout.contentFirst() %}
+		{{ contentSide }}
+		{{ mediaSide }}
+	{% else %}
+		{{ mediaSide }}
+		{{ contentSide }}
+	{% endif %}
+</section>

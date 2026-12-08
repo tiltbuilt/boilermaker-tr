@@ -9,6 +9,8 @@
 @import './app-theme-global.css';
 @import './app-theme-project.css';
 @import './app-base.css';
+/* PAGE TRANSITIONS: CSS view transitions between pages (replaces the Motion+ Curtains JS). Customize per project. */
+@import './page-transitions.css';
 @import './app-components-global.css';
 @import './tilt-components.css';
 @import './app-utilities.css';

@@ -103,6 +103,34 @@ fieldLayouts:
             warning: null
             width: 100
           -
+            dateAdded: null
+            editCondition: null
+            elementCondition:
+              class: craft\elements\conditions\entries\EntryCondition
+              conditionRules:
+                -
+                  class: craft\fields\conditions\OptionsFieldConditionRule
+                  fieldUid: 72b1f013-8778-4308-a355-29b6088c7162 # Background Type
+                  layoutElementUid: 1f03f4a9-3bd1-4adc-8956-750035e0e3e6
+                  operator: in
+                  uid: 468ee556-f5fc-44d1-9023-5b738785bdd3
+                  values:
+                    - video
+              elementType: craft\elements\Entry
+              fieldContext: global
+            elementEditCondition: null
+            fieldUid: 98165075-fd77-49fd-9602-e952214d2b53 # Video Poster
+            handle: null
+            instructions: null
+            label: null
+            required: false
+            tip: null
+            type: craft\fieldlayoutelements\CustomField
+            uid: 426a6c6f-8ec1-454d-8eeb-8e3f72291635
+            userCondition: null
+            warning: null
+            width: 100
+          -
             dateAdded: '2025-09-03T19:46:56+00:00'
             editCondition: null
             elementCondition:

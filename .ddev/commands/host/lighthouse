@@ -1,0 +1,117 @@
+#!/usr/bin/env bash
+
+## Description: Run Lighthouse (performance) several times in a clean headless Chrome and print the median scores
+## Usage: lighthouse [path ...] [--desktop] [--runs N]
+## Example: "ddev lighthouse" (home page), "ddev lighthouse / /test-page", "ddev lighthouse /about --desktop --runs 5"
+
+# -----------------------------------------------------------------------------------------------------------------
+# WHAT THIS IS
+# A DDEV HOST command: files in .ddev/commands/host/ run on your Mac, not in the web container, because Lighthouse
+# needs a real Chrome. Needs Node (npx) and Google Chrome on the Mac; Lighthouse itself is fetched by npx (pinned
+# version below) and cached after the first run, so it isn't a project dependency.
+#
+# WHY NOT THE DEVTOOLS LIGHTHOUSE PANEL
+# The panel runs inside your everyday browser profile: extensions inject scripts into the page and Lighthouse's mobile
+# simulation multiplies all main-thread work by 4x, so the same page can score very differently from run to run. This
+# command starts a fresh headless Chrome with no profile and no extensions each time, and runs each page several times
+# because the simulated LCP often flips between two values; the MEDIAN is what to compare between changes.
+#
+# BEFORE RUNNING
+# Test the production build: run `ddev perf` first. Under the Vite dev server (HMR) the numbers mean nothing; this
+# command warns if the dev server is running. Locally Blitz is off and devMode is on, so absolute times are slower than
+# production; use the numbers to compare before/after a change, and PageSpeed Insights on staging for real-world
+# figures.
+#
+# OUTPUT
+# A table per page: performance score per run, then median FCP, LCP, CLS and TBT, plus the LCP element. Full HTML and
+# JSON reports are kept in a temporary folder (path printed at the end); open the *.report.html files to dig in.
+# -----------------------------------------------------------------------------------------------------------------
+
+set -e
+
+LIGHTHOUSE_VERSION="13.6.0"   # pinned so results stay comparable between runs and machines
+FORM_FACTOR="mobile"
+RUNS=3
+PATHS=()
+
+while [ $# -gt 0 ]; do
+	case "$1" in
+		--desktop) FORM_FACTOR="desktop" ;;
+		--runs) shift; RUNS="$1" ;;
+		-h|--help)
+			echo "Usage: ddev lighthouse [path ...] [--desktop] [--runs N]"
+			echo "  path      site path(s) to test, e.g. / /about (default: /)"
+			echo "  --desktop desktop preset instead of mobile"
+			echo "  --runs N  runs per page, median reported (default: 3)"
+			echo "Run 'ddev perf' first so the production build is tested."
+			exit 0 ;;
+		-*) echo "✗ Unknown option: $1 (see 'ddev lighthouse --help')" >&2; exit 1 ;;
+		*) PATHS+=("$1") ;;
+	esac
+	shift
+done
+[ ${#PATHS[@]} -eq 0 ] && PATHS=("/")
+
+if ! command -v npx > /dev/null; then
+	echo "✗ npx (Node.js) is needed on your Mac to run Lighthouse." >&2
+	exit 1
+fi
+
+# Warn (don't stop) if the Vite dev server is running: the page would load unbundled dev modules.
+if ddev exec 'pgrep -f "node_modules/.bin/vite$"' > /dev/null 2>&1; then
+	echo "⚠ The Vite dev server (HMR) is running, so these numbers won't reflect production. Run 'ddev perf' first."
+	echo ""
+fi
+
+BASE_URL="${DDEV_PRIMARY_URL%/}"
+TMP_BASE="${TMPDIR:-/tmp}"
+OUT_DIR="$(mktemp -d "${TMP_BASE%/}/ddev-lighthouse.XXXXXX")"
+PRESET_FLAG=""
+[ "$FORM_FACTOR" = "desktop" ] && PRESET_FLAG="--preset=desktop"
+
+echo "Lighthouse $LIGHTHOUSE_VERSION, $FORM_FACTOR, $RUNS runs per page (each in a fresh headless Chrome)…"
+
+for P in "${PATHS[@]}"; do
+	SLUG="$(echo "$P" | tr -c 'a-zA-Z0-9\n' '_')"
+	for i in $(seq 1 "$RUNS"); do
+		printf "  %s run %s/%s\r" "$P" "$i" "$RUNS"
+		# --ignore-certificate-errors: DDEV's local HTTPS certificate isn't trusted by a profile-less Chrome.
+		npx -y "lighthouse@$LIGHTHOUSE_VERSION" "$BASE_URL$P" \
+			--only-categories=performance $PRESET_FLAG \
+			--chrome-flags="--headless=new --ignore-certificate-errors" \
+			--output=json --output=html \
+			--output-path="$OUT_DIR/${SLUG}_$i" \
+			--quiet > /dev/null 2>&1 || echo "  ✗ $P run $i failed"
+	done
+done
+printf "%60s\r" ""
+
+# Summarise every page's runs: score per run, median metrics, the LCP element and any Lighthouse warnings.
+node - "$OUT_DIR" "${PATHS[@]}" <<'NODE'
+const fs = require('fs');
+const path = require('path');
+const [dir, ...paths] = process.argv.slice(2);
+const median = a => { const s = [...a].sort((x, y) => x - y); const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+const ms = v => `${Math.round(v)} ms`;
+for (const p of paths) {
+	const slug = p.replace(/[^a-zA-Z0-9]/g, '_');
+	const runs = fs.readdirSync(dir).filter(f => f.startsWith(slug + '_') && f.endsWith('.report.json'))
+		.map(f => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')))
+		.filter(r => !r.runtimeError);
+	if (!runs.length) { console.log(`\n${p}: no successful runs`); continue; }
+	const a = k => runs.map(r => r.audits[k].numericValue);
+	// Lighthouse 13 keeps the LCP element as a `node` item in the "LCP request discovery" insight; show its CSS path.
+	const lcpNode = runs[0].audits['lcp-discovery-insight']?.details?.items?.find(i => i.type === 'node');
+	const lcpEl = lcpNode?.selector ?? lcpNode?.nodeLabel ?? '';
+	console.log(`\n${p}`);
+	console.log(`  Score  ${runs.map(r => Math.round(r.categories.performance.score * 100)).join(', ')}`);
+	console.log(`  FCP    ${ms(median(a('first-contentful-paint')))}   LCP ${ms(median(a('largest-contentful-paint')))}   ` +
+		`CLS ${median(a('cumulative-layout-shift')).toFixed(3)}   TBT ${ms(median(a('total-blocking-time')))}`);
+	if (lcpEl) console.log(`  LCP element: ${lcpEl.slice(0, 110)}`);
+	const warnings = [...new Set(runs.flatMap(r => r.runWarnings ?? []))];
+	warnings.forEach(w => console.log(`  ⚠ ${w.replace(/\s+/g, ' ').slice(0, 140)}`));
+}
+NODE
+
+echo ""
+echo "Full reports (open the .report.html files): $OUT_DIR"

@@ -77,12 +77,20 @@
 					{% case '2xl' %}
 						{% set sizesAttr = sizesAttr ~ '(min-width: 1536px) ' ~ values.size ~ values.unit %}
 					{% default %}
-						{% set sizesAttr = sizesAttr ~ '(min-width: 320px) ' ~ values.size ~ values.unit %}
+						{% set sizesAttr = sizesAttr ~ values.size ~ values.unit %}
 				{% endswitch %}
 				{% if not loop.last %}
-					{% set sizesAttr = sizesAttr ~ ',' %}
+					{% set sizesAttr = sizesAttr ~ ', ' %}
 				{% endif %}
 			{% endfor %}
+			{# PERF (Tier 2) FIX: the default (df) sizes entry is now unconditioned. It used "(min-width: 320px)" like
+			   the xs entry, leaving no valid fallback. NOTE: sizeTracker is the full slider width, so in a multi-card
+			   slider (several slides per view) these sizes still overestimate. That depends on the Swiper
+			   slidesPerView settings and is left as is for now.
+			   isPriority: fetchpriority="high" only for the first slide of a hero slider (sliderSet passes aboveFold to
+			   the first slide only) with lazy loading off, instead of every non-lazy slide. #}
+			{% set aboveFoldVal = aboveFold ?? false %}
+			{% set isPriority = not entry.lazyLoadImg and (aboveFoldVal == 'priority' or aboveFoldVal is same as(true)) %}
 
 			{% set mobileXForm = 'image-' ~ slideAspectSm %}
 			{% set xForm = 'image-' ~ slideAspectLg %}
@@ -122,25 +130,24 @@
 					{% set numerator = 1 %}
 					{% set denominator = 1 %} 
 				{% else %}
-					{% set numerator = slideAspectLg|split('/')|first %}
-					{% set denominator = slideAspectLg|split('/')|last %}        
+					{# FIX: these read slideAspectLg, so the small image's height attribute used the large aspect ratio
+					   (wrong intrinsic ratio on mobile until CSS applied). They now use slideAspectSm. #}
+					{% set numerator = slideAspectSm|split('/')|first %}
+					{% set denominator = slideAspectSm|split('/')|last %}        
 				{% endif %}
 				{% set smXFormWidth = image.width %}				
 				{% set smXFormHeight = (image.width * denominator) / numerator %}				
 			{% endif %}
 			
 			<picture class="w-full h-full">
-				<source sizes="{{entry.lazyLoadImg ? 'auto' : sizesAttr}}" width="{{xFormWidth}}" height="{{xFormHeight}}" media="(min-width: 768px)" srcset="{{ craft.imager.srcset(largerImages) }}" {% if craft.imager.serverSupportsWebp() %}type="image/webp"{% endif %}>
+				{# PERF (Tier 2): "auto, <computed>" for lazy slides; bare "auto" is treated as 100vw by other browsers #}
+				<source sizes="{{entry.lazyLoadImg ? 'auto, ' ~ sizesAttr : sizesAttr}}" width="{{xFormWidth}}" height="{{xFormHeight}}" media="(min-width: 768px)" srcset="{{ craft.imager.srcset(largerImages) }}" {% if craft.imager.serverSupportsWebp() %}type="image/webp"{% endif %}>
 			
 				<img src="{{ craft.imager.placeholder({width: smXFormWidth, height: smXFormHeight}) }}"
 					width="{{smXFormWidth}}"
 					height="{{smXFormHeight}}"
-					{% if entry.lazyLoadImg %}
-						sizes="auto"
-					{% else %}
-						fetchpriority="high"
-						sizes= "{{sizesAttr}}"
-					{% endif %}					
+					{% if isPriority %}fetchpriority="high"{% endif %}
+					sizes="{{ entry.lazyLoadImg ? 'auto, ' ~ sizesAttr : sizesAttr }}"					
 					srcset="{{ craft.imager.srcset(mobileImages) }}"
 					alt="{{ entry.title }}"
 					class="block w-full h-full object-cover object-center"

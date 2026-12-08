@@ -1,0 +1,106 @@
+/* Split Layout field. Tabs, panel, buttons, the width ruler and the set / inherited states come from the Column
+   Layout field's column-layout.css (the field's root also has the column-layout-field class, so its --clf-* colours
+   and dark mode apply). This file only styles what the Split Layout control adds. */
+
+/* TOOLTIPS: each row's label carries a Craft info icon (ⓘ) with help text (split-layout.js HELP). The shared
+   column-layout.css label column is 52px, sized for one short word; widen it here so "Content width" + icon fit. */
+.split-layout-field .column-layout-field__section {
+	grid-template-columns: 96px minmax(0, 1fr) 116px;
+}
+
+.split-layout-field .column-layout-field__label {
+	display: inline-flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 2px 4px;
+	line-height: 1.3;
+}
+
+/* Craft's info icon, slightly smaller to suit the 12px labels */
+.split-layout-field__info,
+.split-layout-field .column-layout-field__label .info {
+	margin: 0;
+	transform: scale(0.85);
+	transform-origin: left center;
+}
+
+/* Narrow slideouts: keep the label column compact (the shared stylesheet narrows its columns the same way) */
+@container (max-width: 520px) {
+	.split-layout-field .column-layout-field__section {
+		grid-template-columns: 76px minmax(0, 1fr) 88px;
+	}
+}
+
+/* Side buttons: arrow icon + label */
+.split-layout-field .btn.column-layout-field__opt svg {
+	width: 12px;
+	height: 12px;
+	margin-inline-end: 4px;
+	fill: currentColor;
+}
+
+/* The stylesheet default (nothing set at this or any smaller breakpoint): a light outline, no fill.
+   (Same as in row-layout.css; repeated so this field doesn't depend on that file.) */
+.column-layout-field .btn.column-layout-field__opt.is-default {
+	box-shadow: inset 0 0 0 1px var(--clf-border);
+	color: var(--light-text-color);
+}
+
+/* Media position: 3×3 grid of dots, one per focal point */
+.split-layout-field__positions {
+	display: grid;
+	grid-template-columns: repeat(3, 26px);
+	grid-template-rows: repeat(3, 20px);
+	gap: 2px;
+	padding: 3px;
+	border: 1px solid var(--clf-border);
+	border-radius: 5px;
+	width: max-content;
+}
+
+.split-layout-field__position {
+	display: grid;
+	place-items: center;
+	padding: 0;
+	border-radius: 3px;
+	background: transparent;
+	cursor: pointer;
+}
+
+.split-layout-field__position span {
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background: var(--gray-300);
+}
+
+.split-layout-field__position:hover span {
+	background: var(--clf-accent);
+}
+
+.split-layout-field__position.is-own {
+	background: var(--clf-own-bg);
+	box-shadow: inset 0 0 0 1px var(--clf-own-border);
+}
+
+.split-layout-field__position.is-own span,
+.split-layout-field__position.is-inherited span {
+	width: 9px;
+	height: 9px;
+	background: var(--clf-accent);
+}
+
+.split-layout-field__position.is-inherited {
+	outline: 1px dashed var(--clf-own-border);
+	outline-offset: -1px;
+}
+
+.split-layout-field__position.is-default span {
+	width: 9px;
+	height: 9px;
+	background: var(--gray-500);
+}
+
+.split-layout-field__position:disabled {
+	cursor: default;
+}

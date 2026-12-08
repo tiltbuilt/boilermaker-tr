@@ -18,9 +18,12 @@
 {# Load in global macros for use across all Twig templates #}
 {% import '_macros/globalMacros' as gMacros %}
 
+{# Eager-load the card placeholder image once per request (used by the repeater
+   when a list item has no image). Handle was previously 'thumbnailPlaceholderImage',
+   which doesn't exist, so nothing was eager-loaded. #}
 {%- set siteGlobals = craft.globalSets()
 .handle('gSettings')
-.with(['thumbnailPlaceholderImage'])
+.with(['thumbnailPlaceholder'])
 .one()
 -%}
 

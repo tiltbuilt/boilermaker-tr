@@ -41,13 +41,34 @@
 		
 	{# loop through and write in src elements for different breakpoints #}
 	
+	{# PERF (Tier 2): values shared by the <img> and every <source>, worked out once.
+	   - imgSizes: the real rendered width per breakpoint (from the section/column sizeTracker and the art-direction
+	     width settings). Previously each <source> had sizes="auto", which only works with loading="lazy" (and only in
+	     Chromium). An eager art-directed image therefore fell back to 100vw on every <source> and downloaded a
+	     full-viewport file even inside a 1/3 column.
+	   - Lazy images use "auto, <computed>": Chromium measures the real slot, other browsers use the computed list.
+	   - isPriority: fetchpriority="high" only for a non-lazy image in the hero block (aboveFold == 'priority', i.e. no
+	     page header). Before, EVERY non-lazy image got high priority, so they competed with the actual LCP image.
+	   - useWebp: picks the "-webp" named transforms (see the format note below). #}
+	{% set imgSizes = gMacros.sizesAttr(sizeTracker ?? null, entry.artDirection)|trim %}
+	{% set sizesOut = entry.lazyLoadImg ? 'auto, ' ~ imgSizes : imgSizes %}
+	{% set aboveFoldVal = aboveFold ?? false %}
+	{% set isPriority = not entry.lazyLoadImg and (aboveFoldVal == 'priority' or aboveFoldVal is same as(true)) %}
+	{% set useWebp = craft.imager.serverSupportsWebp() %}
+
 	{% for key, value in aspectValues|reverse %}
-		
+
 		{% if value.aspect != null %}
 			{% if value.aspect == 'auto' %}
-				{% set xForm = 'contentImage' %}				
+				{% set xForm = 'contentImage' %}
 			{% else %}
-				{% set xForm = 'image-' ~ value.aspect %}				
+				{% set xForm = 'image-' ~ value.aspect %}
+			{% endif %}
+			{# PERF (Tier 2): Use the "-webp" transforms when WebP is available. Before, the <source> elements were
+			   labelled type="image/webp" but pointed at the JPEG/PNG transforms, so art-directed images were served as
+			   larger JPEGs (and the <img> fallback was never WebP). regImage.twig already did this correctly. #}
+			{% if useWebp %}
+				{% set xForm = xForm ~ '-webp' %}
 			{% endif %}
 			{% set transformedImages = craft.imagerx.transformImage(image, xForm) %}
 			{% if key == 'df' %}
@@ -69,23 +90,24 @@
 					{% set xFormHeight = (image.width * denominator) / numerator %}				
 				{% endif %}
 				
+				{# PERF (Tier 2): sizes/fetchpriority now come from the shared values above. decoding="async" is dropped
+				   for the priority image so the browser doesn't defer decoding the LCP candidate.
+				   FIX: added the missing space before the aspect classes ("w-full{{...}}" produced e.g. "w-fullaspect-auto",
+				   which broke the first aspect class). #}
 				<img src="{{ craft.imager.placeholder({width: xFormWidth, height: xFormHeight}) }}"
 					width="{{xFormWidth}}"
 					height="{{xFormHeight}}"
-					{% if not entry.lazyLoadImg %}        
-						fetchpriority="high"
-						sizes="{{gMacros.sizesAttr(sizeTracker, entry.artDirection)}}"
-					{% else %}
-						sizes="auto"     
-					{% endif %}    
+					{% if isPriority %}fetchpriority="high"{% endif %}
+					sizes="{{ sizesOut }}"
 					srcset="{{ craft.imager.srcset(transformedImages) }}"
 					alt="{{ entry.altText }}"
-					class="block w-full{{aspectClasses|join(' ')}}"
+					class="block w-full {{aspectClasses|join(' ')}}"
 					loading="{{entry.lazyLoadImg ? 'lazy' : 'eager'}}"
-					decoding="async"
+					{% if not isPriority %}decoding="async"{% endif %}
 				>
 			{% else %}
-				<source sizes="auto" media="(min-width: {{value.minSize}}px)" srcset="{{ craft.imager.srcset(transformedImages) }}" {% if craft.imager.serverSupportsWebp() %}type="image/webp"{% endif %}>
+				{# PERF (Tier 2): real sizes instead of "auto", and the type now matches the transform actually used #}
+				<source sizes="{{ sizesOut }}" media="(min-width: {{value.minSize}}px)" srcset="{{ craft.imager.srcset(transformedImages) }}" {% if useWebp %}type="image/webp"{% endif %}>
 			{% endif %}
 		{% endif %}
 	

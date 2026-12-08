@@ -1,6 +1,6 @@
 @layer components {
 	.quote {
-		margin-top: var(--spacing-base);
+		margin-top: var(--spacing-block);
 		color: var(--color-accent1);		
 	}
 

@@ -36,8 +36,10 @@
 @source inline('{@xs,@sm,@md,@lg,@xl,@2xl,xs,sm,md,lg,xl,2xl}:{items,self}-{stretch,start,center,end}');
 @source inline('justify-{start,center,end,between,around}');
 @source inline('{@xs,@sm,@md,@lg,@xl,@2xl}:justify-{start,center,end,between,around}');
-@source inline('order-{first,last,1,2,3,4,5}');
-@source inline('{xs,sm,md,lg,xl,2xl,@xs,@sm,@md,@lg,@xl,@2xl}:order-{first,last,1,2,3,4,5}');
+/* COLUMN LAYOUT: order now goes to 12 (was 1-5). The Column Layout field's order stepper runs up to the Columns
+   Matrix's Max Entries, capped at 12, so a project that raises Max Entries still gets working classes. */
+@source inline('order-{first,last,1,2,3,4,5,6,7,8,9,10,11,12}');
+@source inline('{xs,sm,md,lg,xl,2xl,@xs,@sm,@md,@lg,@xl,@2xl}:order-{first,last,1,2,3,4,5,6,7,8,9,10,11,12}');
 @source inline('{block,hidden,inline,inline-block,flex}');
 @source inline('{@xs,@sm,@md,@lg,@xl,@2xl}:{block,hidden,inline,inline-block,flex}');
 @source inline('{hidden,not-hidden,block,flex-wrap,flex-nowrap}');
@@ -46,8 +48,10 @@
 @source inline('{@xs,@sm,@md,@lg,@xl,@2xl}:columns-{1,2,3,4}');
 @source inline('flex-{column,row}');
 @source inline('{@xs,@sm,@md,@lg,@xl,@2xl}:flex-{column,row}');
-@source inline('col-span-{2,3,4,5,6,7,8,9,10,12}');
-@source inline('{xs,sm,md,lg,xl,@xl,@xs,@sm,@md,@lg,@xl,@2xl}:col-span-{2,3,4,5,6,7,8,9,10,12}');
+/* COLUMN LAYOUT: every width 1-12 (the field's ruler allows 1 and 11, which the old dropdown didn't), and the
+   prefixed line now includes 2xl: (it listed @xl twice and no 2xl, so 2xl:col-span-* classes never existed). */
+@source inline('col-span-{1,2,3,4,5,6,7,8,9,10,11,12}');
+@source inline('{xs,sm,md,lg,xl,2xl,@xs,@sm,@md,@lg,@xl,@2xl}:col-span-{1,2,3,4,5,6,7,8,9,10,11,12}');
 
 @source inline('text-wrap-{left,right,none}');
 @source inline('{xs,sm,md,lg,xl,2xl,@xs,@sm,@md,@lg,@xl,@2xl}:text-wrap-{left,right,none}');
@@ -61,6 +65,12 @@
 /* ASPECT RATIOS */
 @source inline('aspect-{auto,square,video,4/3,3/2,3/1,2/1,4/1}');
 @source inline('{xs,sm,md,lg,xl,2xl,@xs,@sm,@md,@lg,@xl,@2xl}:aspect-{auto,square,video,4/3,3/2,3/1,2/1,4/1}');
+/* SPLIT LAYOUT (Side by Side Media section, modules/sitemodule/fields/SplitLayout.php):
+   - aspect-(--side-media-ratio): the "Auto" minimum frame, i.e. the media's own ratio, set on the frame element.
+   - object-*: media position (the focal point kept in view by the cover crop). These were never safelisted, so the
+     section's Media Position setting only ever showed the centre. */
+@source inline('{,md:,lg:,xl:,2xl:}aspect-(--side-media-ratio)');
+@source inline('{,md:,lg:,xl:,2xl:}object-{left-top,top,right-top,left,center,right,left-bottom,bottom,right-bottom}');
 
 /* BACKGROUNDS & OPACITY */
 @source inline('{bg,object}-{repeat,repeat-x,repeat-y,no-repeat,auto,contain,cover,center,left-top,top,right-top,left,right,left-bottom,bottom,right-bottom}');

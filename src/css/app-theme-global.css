@@ -24,6 +24,7 @@
 	/* FORM INPUT PADDING */
 	--form-field-padding: calc(0.3 * var(--spacing-base));
 
+
 	/* BASE SPACING */	
 	--spacing-none: 0;	
 	--spacing-base: 1.6vmax;
@@ -37,7 +38,9 @@
 	--spacing-neg-base: calc(-1 * var(--spacing-base));
 	--spacing-neg-2x: calc(-2 * var(--spacing-base));
 	--spacing-neg-3x: calc(-3 * var(--spacing-base));
-	
+
+	/* default top margin for block-level components (layouts, repeaters, sliders…); text elements keep --spacing-base */
+  	--spacing-block:        var(--spacing-2x);	
 	
 	/* BREAKPOINTS  */
 	--breakpoint-xs: 320px;

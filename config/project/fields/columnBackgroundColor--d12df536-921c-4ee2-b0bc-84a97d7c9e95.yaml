@@ -1,10 +1,15 @@
 columnSuffix: null
 handle: columnBackgroundColor
-instructions: null
+instructions: "Leave empty (or clear it) to use the color scheme's background color."
 name: 'Column Background Color'
 searchable: false
 settings:
+  columns: 3
   customOptions: false
+  iconSize: medium
+  imageFit: cover
+  imageSize: auto
+  optionSource: local
   options:
     -
       __assoc__:
@@ -15,25 +20,8 @@ settings:
           - value
           - transparent
         -
-          - cssColour
-          - ''
-        -
           - default
-          - '1'
-    -
-      __assoc__:
-        -
-          - label
-          - 'Use Color Scheme Background Color'
-        -
-          - value
-          - ''
-        -
-          - cssColour
-          - ''
-        -
-          - default
-          - ''
+          - true
     -
       __assoc__:
         -
@@ -43,11 +31,18 @@ settings:
           - value
           - white
         -
-          - cssColour
-          - FFF
-        -
           - default
-          - ''
+          - false
+        -
+          - surface
+          -
+            __assoc__:
+              -
+                - mode
+                - solid
+              -
+                - value
+                - '#ffffff'
     -
       __assoc__:
         -
@@ -57,11 +52,18 @@ settings:
           - value
           - black
         -
-          - cssColour
-          - '000'
-        -
           - default
-          - ''
+          - false
+        -
+          - surface
+          -
+            __assoc__:
+              -
+                - mode
+                - solid
+              -
+                - value
+                - '#000000'
     -
       __assoc__:
         -
@@ -71,12 +73,23 @@ settings:
           - value
           - red-500
         -
-          - cssColour
-          - FF0000
-        -
           - default
-          - ''
-  placeholderText: 'Select an option'
+          - false
+        -
+          - surface
+          -
+            __assoc__:
+              -
+                - mode
+                - solid
+              -
+                - value
+                - '#fb2c36'
+  presentation: swatch
+  projectSet: null
+  showClearButton: true
+tip: null
 translationKeyFormat: null
 translationMethod: none
-type: verbb\buttonbox\fields\Colours
+type: verbb\buttonbox\fields\VisualChoice
+warning: null

@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+
+## Description: Development mode: (re)start the Vite dev server with hot module replacement (HMR) in the background
+## Usage: hmr
+## Example: "ddev hmr"
+
+# -----------------------------------------------------------------------------------------------------------------
+# WHAT THIS IS
+# A DDEV custom command (see the notes at the top of .ddev/commands/web/perf). It runs inside the web container
+# from the project root and is the counterpart of `ddev perf`.
+#
+# WHY IT EXISTS
+# After `ddev perf` the dev server is stopped. This brings it back so template/CSS/JS edits show up instantly again,
+# without having to restart DDEV. It also works as a "restart Vite" command if the dev server gets stuck.
+#
+# HOW IT DIFFERS FROM THE POST-START HOOK
+# The hook in .ddev/config.yaml runs `npm run dev` in the FOREGROUND, so `ddev start` stays attached to Vite and
+# never returns. Here Vite is started DETACHED in the background, so the command returns and Vite keeps running
+# after it exits. Its output (startup messages, build errors) goes to a log file instead of your terminal:
+#   ddev exec tail -f /tmp/vite-dev.log
+# -----------------------------------------------------------------------------------------------------------------
+
+LOG=/tmp/vite-dev.log  # Inside the container; temporary, cleared when the container restarts.
+
+# 1) Stop any dev server that is already running, so we never end up with two fighting over port 3000.
+#    Same process match as in `ddev perf`: the vite binary with no arguments (so `vite build` is never matched).
+if pkill -f "node_modules/.bin/vite$"; then
+	echo "• Stopped the existing Vite dev server."
+	sleep 1  # Let it release port 3000.
+fi
+
+# 2) Start the dev server detached from this command:
+#    - setsid: runs it in a new session, so it is not killed when this `ddev hmr` call (and its shell) ends.
+#    - nohup: ignores the hang-up signal sent when the calling terminal goes away.
+#    - > "$LOG" 2>&1: send all output to the log file.
+#    - < /dev/null: no keyboard input, so it never waits on the terminal.
+#    - &: run in the background.
+echo "• Starting the Vite dev server…"
+setsid nohup npm run dev > "$LOG" 2>&1 < /dev/null &
+
+# 3) Wait until Vite actually answers (up to ~20s) before reporting success.
+#    /@vite/client is a file every Vite dev server serves; craft-vite's own check uses the same port. Until it
+#    answers, Craft would still be serving the built files, so waiting avoids "it didn't switch" confusion.
+for i in $(seq 1 40); do
+	if curl -s -o /dev/null http://localhost:3000/@vite/client; then
+		# 4) Clear Blitz so no page cached during perf mode keeps serving the built files instead of the dev server.
+		#    (The Vite file cache doesn't matter in this mode: the manifest isn't used while the dev server runs.)
+		php craft clear-caches/blitz > /dev/null 2>&1 || true
+		echo "✓ Dev mode: Vite dev server with HMR is running (log: $LOG)."
+		echo "  Run 'ddev perf' before any Lighthouse/performance testing."
+		exit 0
+	fi
+	sleep 0.5
+done
+
+# Vite didn't come up in time: show the end of its log so the reason (e.g. a syntax error in a config) is visible.
+echo "✗ The Vite dev server did not respond on port 3000 within 20s. Last lines of $LOG:"
+tail -n 20 "$LOG"
+exit 1

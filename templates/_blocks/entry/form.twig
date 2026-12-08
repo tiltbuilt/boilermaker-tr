@@ -59,8 +59,23 @@
 <div id="{{blockId}}" class="{{- blockClass }} {{ gMacros.displayClasses(entry.display)}} {{ gMacros.spacingClasses(entry.margins) }} {{ formClassList|join(' ') }} {{ entry.customClasses }}" {{- gMacros.attributesOut(entry.customAttributes) }}>
 	
 	{# form rendering #}
-	{% set form = entry.formToDisplay.eagerly().one() %}	
+	{% set form = entry.formToDisplay.eagerly().one() %}
+	{# PERF: Formie adds its stylesheets (formie-base.css + formie-theme.css, ~67KB) to <head> on pages with a form,
+	   where they block the first paint even when the form is far down the page. `cssAttributes` is applied by
+	   Formie to those <link> tags, so below the fold they load with the "print media" trick: they download in
+	   parallel without blocking rendering, and onload switches them on. The form is styled well before it scrolls
+	   into view.
+	   Above the fold (`aboveFold` is passed down from pages/_entry.twig through the section/column components, see
+	   the LCP notes there) they stay normal, render-blocking links, so a visible form never flashes unstyled or
+	   shifts the layout. Trade-off: without JavaScript, a below-the-fold form stays unstyled (Formie forms rely on
+	   JS anyway).
+	   If several forms are on one page, Formie registers each stylesheet once, using the first form's attributes.
+	   Reuse this option for forms rendered elsewhere (e.g. in templates/_partials/globalFooter.twig, where a form is
+	   always below the fold). #}
+	{% set formAboveFold = (aboveFold ?? false) != false %}
+	{% set formCssAttributes = formAboveFold ? {} : {'media': 'print', 'onload': "this.media='all'"} %}
 	{{ craft.formie.renderForm(form, {
+		cssAttributes: formCssAttributes,
 		themeConfig: {
 				resetClasses: true,
 		
@@ -85,15 +100,56 @@
 				buttonWrapper: {
 					attributes: {
 						class: [
-							'flex justify-start mt-base items-center',
-							"{{ buttonsPosition == 'right' ? 'justify-end' }}",
-							"{{ buttonsPosition == 'center' ? 'justify-center' }}",
-							"{{ buttonsPosition == 'left-right' ? 'justify-between' }}",
-							"{{ buttonsPosition == 'right-save-left' ? 'justify-start flex-row-reverse' }}",
-							"{{ buttonsPosition == 'center-save-left' ? 'justify-center flex-row-reverse' }}",
-							"{{ buttonsPosition == 'center-save-right' ? 'justify-center' }}",
-							"{{ buttonsPosition == 'save-right' ? 'justify-between' }}",
-							"{{ buttonsPosition == 'save-left' ? 'justify-between flex-row-reverse' }}",
+							'flex justify-start pt-base items-center',
+							{
+								if: {
+									context: 'page.buttonsPosition',
+									equals: 'left',
+								},
+								then: 'justify-start',
+							},
+							{
+								if: {
+									context: 'page.buttonsPosition',
+									equals: 'right',
+								},
+								then: 'justify-end',
+							},
+							{
+								if: {
+									context: 'page.buttonsPosition',
+									'in': ['center', 'center-save-right'],
+								},
+								then: 'justify-center',
+							},
+							{
+								if: {
+									context: 'page.buttonsPosition',
+									'in': ['left-right', 'save-right'],
+								},
+								then: 'justify-between',
+							},
+							{
+								if: {
+									context: 'page.buttonsPosition',
+									equals: 'right-save-left',
+								},
+								then: 'justify-start flex-row-reverse',
+							},
+							{
+								if: {
+									context: 'page.buttonsPosition',
+									equals: 'center-save-left',
+								},
+								then: 'justify-center flex-row-reverse',
+							},
+							{
+								if: {
+									context: 'page.buttonsPosition',
+									equals: 'save-left',
+								},
+								then: 'justify-between flex-row-reverse',
+							},
 						],
 					},
 				},
@@ -124,15 +180,7 @@
 					attributes: {
 						class: btnClassesString,
 					},
-				},
-		
-				page: {
-					attributes: {
-						class: [
-							"{{ form.hasMultiplePages() and page.id != currentPage.id ? 'hidden' : false }}",
-						],
-					},
-				},
+				},				
 		
 				pageTabs: {
 					attributes: {
@@ -145,16 +193,7 @@
 						class: 'py-4 px-1',
 					},
 				},
-		
-				pageTabLink: {
-					attributes: {
-						class: [
-							'whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm',
-							"{{ (page.id == currentPage.id) ? 'border-indigo-500 text-indigo-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300' }}",
-							"{{ page.getFieldErrors(submission) ? 'text-red-500' : false }}",
-						],
-					},
-				},
+
 		
 				pageTitle: {
 					attributes: {
@@ -196,7 +235,13 @@
 					attributes: {
 						class: [
 							'form-row',
-							"{{ row.getIsHidden() ? 'hidden' }}",
+							{
+								if: {
+									context: 'row.isHidden',
+									equals: true,
+								},
+								then: 'hidden',
+							},							
 						],
 					},
 				},
@@ -228,8 +273,7 @@
 				fieldInput: {
 					attributes: {
 						class: [
-							'form-field-input',
-							"{{ (submission.getErrors(field.handle) ?? null) ? 'border-red-600' }}",
+							'form-field-input',							
 						],
 					},
 				},
@@ -284,7 +328,14 @@
 					fieldOption: {
 						attributes: {
 							class: [
-								"{{ field.layout == 'horizontal' ? 'inline-block mr-4' : 'flex items-center mt-2' }}",
+								{
+									if: {
+										context: 'field.layout',
+										equals: 'horizontal',
+									},
+									then: 'inline-block mr-4',
+									else: 'flex items-center mt-2',
+								},								
 							],
 						},
 					},
@@ -338,7 +389,14 @@
 					fieldOption: {
 						attributes: {
 							class: [
-								"{{ field.layout == 'horizontal' ? 'inline-block mr-4' : 'flex items-center mt-2' }}",
+								{
+									if: {
+										context: 'field.layout',
+										equals: 'horizontal',
+									},
+									then: 'inline-block mr-4',
+									else: 'flex items-center mt-2',
+								},								
 							],
 						},
 					},
@@ -361,8 +419,14 @@
 				recipients: {
 					field: {
 						attributes: {
-							class: [
-								"{{ field.getIsHidden() ? 'hidden' : false }}",
+							class: [								
+								{
+									if: {
+										context: 'field.isHidden',
+										equals: true,
+									},
+									then: 'hidden',									
+								},
 							],
 						},
 					},
@@ -434,17 +498,7 @@
 					},
 				},
 			},
-		}) }}
-		{% js %}
-			// Wait until Formie has been loaded and initialized
-			document.addEventListener('onFormieInit', (event) => {
-				// Fetch the Form Factory once it's been loaded
-				let Formie = event.detail.formie;
-		
-				// Refresh the necessary bits that are statically cached (CSRF inputs, captchas, etc)
-				Formie.refreshForCache(event.detail.formId);
-			});
-		{% endjs %}				
+		}) }}						
 </div>
 
 	

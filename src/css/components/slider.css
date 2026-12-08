@@ -11,7 +11,7 @@
 		position: relative;
 		overflow: hidden;
 		/* The default classes and style below can be changed on a per-project basis */
-		margin-top: var(--spacing-base);
+		margin-top: var(--spacing-block);
 		
 		&:first-child {
 			margin-top: 0;
@@ -108,7 +108,17 @@
 			i {
 				font-size: 4rem;
 				line-height: 1;
-			}			
+			}
+
+			/* ICONS: arrows are inline SVG in an .icon-svg wrapper now (gMacros.faIcon). Swiper's own stylesheet sets
+			   `.swiper-button-prev svg { width: 100%; height: 100% }`, and because it isn't in a CSS layer it beats the
+			   svg rule below (Tailwind's layered CSS always loses to unlayered CSS). So size the wrapper instead: the
+			   SVG fills this 4rem box and keeps its proportions, the same size the old 4rem font icon had. */
+			.icon-svg {
+				display: block;
+				width: 4rem;
+				height: 4rem;
+			}
 			
 			svg {
 				width: 4rem;

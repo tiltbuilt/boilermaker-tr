@@ -143,15 +143,11 @@
 					role="tab"
 				>
 				{% endif %}
-				{% if tab.icon|length %}
+				{# ICONS: Icon Picker branches replaced with gMacros.faIcon; the field handle is now iconSelect
+				   (Craft's native Icon field; `icon` is reserved in Craft 5). #}
+				{% if tab.iconSelect %}
 						<div class="tab-icon">
-						{% if tab.icon.type == 'svg' %}
-								{{ tab.icon.inline }}
-						{% elseif tab.icon.type == 'css' %}
-								<i class="{{ tab.icon.value }}"></i>                                
-						{% else %}
-								<svg><use xlink:href="/dist/svg/ui-svg-sprites.svg#{{ tab.icon.value }}"></use></svg>
-						{% endif %}
+							{{ gMacros.faIcon(tab.iconSelect) }}
 						</div>
 				{% endif %}
 				<span>{{tab.title}}</span></button>

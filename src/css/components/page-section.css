@@ -39,19 +39,42 @@
    }
 
    
+   /* SPLIT LAYOUT: both sides are full width (stacked) on phones. From md up the template adds the widths, sides and
+      content alignment from the section's Layout field (md:col-span-*, md:order-*, md:self-*). The old
+      `@md:col-span-6` (a container-query variant) never applied, because the section isn't a container. */
    .side-media-content {
-      @apply col-span-12 @md:col-span-6;     
+      grid-column: span 12 / span 12;
       position: relative;
       padding-inline: var(--spacing-section-x-base);
       padding-block: var(--spacing-section-y-base);
       align-self: center;
    }
 
+   /* SPLIT LAYOUT: the media side always fills its whole column; the frame's aspect ratio is only a MINIMUM.
+      - The column stretches to the grid row's height (align-self: stretch, the grid default), and the row is as tall
+        as its tallest item: the content, or the frame below, whichever is taller. Content is never cropped.
+      - .side-media-frame is an empty, in-flow element whose aspect-* classes (per breakpoint) give the column its
+        minimum height, so a short section doesn't leave the photo as a thin sliver.
+      - .side-media-asset (the <img> or <video>) is laid over the whole column with object-fit: cover; its object-*
+        classes (media position) choose the focal point that stays in view. */
    .side-media-media {
-      @apply col-span-12 @md:col-span-6; 
+      grid-column: span 12 / span 12;
       position: relative;
-      /*aspect-ratio: 16/9;
-      overflow: hidden; */  
+      overflow: hidden;
+      align-self: stretch;
+   }
+
+   .side-media-frame {
+      width: 100%;
+   }
+
+   .side-media-asset {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
    }
    
 }

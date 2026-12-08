@@ -1,0 +1,18 @@
+columnSuffix: null
+handle: columnLayoutVisual
+instructions: 'Width, order and alignment per breakpoint. Unset breakpoints inherit from the smaller one.'
+name: 'Column Layout'
+searchable: false
+settings:
+  breakpoints:
+    - xs
+    - sm
+    - md
+    - lg
+    - xl
+    - 2xl
+tip: null
+translationKeyFormat: null
+translationMethod: none
+type: modules\sitemodule\fields\ColumnLayout
+warning: null

@@ -118,19 +118,13 @@
 					:class="expanded ? 'active' : ''"
 				>
 					<span>{{acc.title}}</span>
+					{# ICONS: replaced the Icon Picker type branches with gMacros.faIcon (Craft's native Icon field).
+					   The default used to be an SVG sprite (/dist/svg/ui-svg-sprites.svg#icon-caret-right) that doesn't
+					   exist in the build, so accordions without an icon showed nothing. It's now the Font Awesome caret.
+					   .accordion-icon rotates 90° when open (accordion.css), so a right-pointing icon works best. #}
 					<div class="accordion-icon">
-						{% if accIcon %}
-							{% if accIcon.type == 'svg' %}
-								{{ accIcon.inline }}
-							{% elseif accIcon.type == 'css' %}
-								<i class="{{ accIcon.value }}"></i>								
-							{% else %}
-								<svg><use xlink:href="/dist/svg/ui-svg-sprites.svg#{{ accIcon.value }}"></use></svg>
-							{% endif %}
-						{% else %}
-							<svg><use xlink:href="/dist/svg/ui-svg-sprites.svg#icon-caret-right"></use></svg>
-						{% endif %}
-					</div>					
+						{{ gMacros.faIcon(accIcon ?: 'caret-right') }}
+					</div>
 				</button>
 			</{{setHeaderLevel}}>
 	

@@ -73,7 +73,8 @@
         flex-wrap: nowrap;
         margin-inline: var(--spacing-half);
         
-        i {
+        /* .icon-svg added: icons are inline SVG in that wrapper now (gMacros.faIcon), sized from its font-size */
+        i, .icon-svg {
             display: block;
             font-size: 60%;
             margin-left: 0.5em;
@@ -135,8 +136,38 @@
     }
 
     
-    /* NOTIFICATION BAR */ 
-    .notification-bar-icon svg, .notification-bar-icon i {  
+    /* CUSTOM SVG ICONS (Icon field "Custom" set: SVG files in src/public/svg, output inline by gMacros.faIcon)
+       Makes an inline SVG icon behave like a Font Awesome <i>: sized by the surrounding font-size (1em square),
+       sitting on the text baseline the same way FA does (-0.125em), and colored by the text color.
+       - The span wrapper is what receives faIcon's `classes`, so font-size utilities (text-5xl…) work the same for
+         both kinds.
+       - The 1em default size is on the <svg>, not the wrapper, and the wrapper shrink-wraps it. Components that size
+         icons with `svg, i { width/height/font-size }` rules (icon content block, icon-small/medium/large utilities,
+         notification bar) therefore resize custom icons exactly like Font Awesome ones, because those rules come
+         later in the CSS or in the utilities layer. (A fixed 1em wrapper made the SVG overflow and sit off-centre.)
+       - fill: currentColor is set on the <svg> and inherited, so it only colors shapes that don't have their own
+         fill. Single-color icons follow the text color; multi-color SVGs keep their colors. */
+    .icon-svg {
+        display: inline-block;
+        line-height: 1;
+        vertical-align: -0.125em;
+    }
+    .icon-svg svg {
+        display: block;
+        width: 1em;
+        height: 1em;
+        fill: currentColor;
+    }
+    /* Font Awesome icons (gMacros.faIcon inlines them as SVG instead of using the webfonts): 1em tall and as wide as
+       the icon's own proportions (from its viewBox), the way the font glyphs were. Component rules that set an
+       explicit width and height still win and center the icon in that box. */
+    .icon-fa svg {
+        width: auto;
+        overflow: visible;
+    }
+
+    /* NOTIFICATION BAR */
+    .notification-bar-icon svg, .notification-bar-icon i {
         display: block;
         margin-left: auto;
         margin-right: auto;

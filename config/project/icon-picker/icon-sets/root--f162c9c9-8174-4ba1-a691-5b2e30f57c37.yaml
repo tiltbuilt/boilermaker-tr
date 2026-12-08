@@ -1,8 +1,0 @@
-enabled: '1'
-handle: root
-name: Root
-settings:
-  folder: /dist/svg
-  recursive: true
-sortOrder: 1
-type: verbb\iconpicker\iconsets\SvgFolder

@@ -13,6 +13,9 @@
 {# Load in global macros for use across all Twig templates #}
 {% import '_macros/globalMacros' as gMacros %}
 
+{# PERF (LCP): `aboveFold` is passed down from pages/_entry.twig (or a parent component) when this block renders at the top of the page ('priority' or 'eager', see the levels explained there). Default false keeps the old lazy background loading. It is also passed on to nested components' render() calls below (where they exist). #}
+{% set aboveFold = aboveFold ?? false %}
+
 {# Create array for classes to pass to macros for section #}
 {% set wrapperClassList = [] %}
 
@@ -41,7 +44,8 @@
 {% set wrapperClassList = wrapperClassList|merge(colorClasses) %}
 
 {# Retrieve styling adjustments #}
-{% set backgroundSettings = entry.backgroundSettings.eagerly().with('bgImg', 'bgVideo').all() %}
+{# PERF (LCP): also eager-load the new videoPoster field so reading the poster field doesn't add a query per background #}
+{% set backgroundSettings = entry.backgroundSettings.eagerly().with('bgImg', 'bgVideo', 'videoPoster').all() %}
 
 <div id="{{blockId}}" class="{{- blockClass }} @container {{ gMacros.displayClasses(entry.display)}} {{ gMacros.spacingClasses(entry.margins) }} {{ wrapperClassList|join(' ') }} {{ entry.customClasses }}" {{- gMacros.attributesOut(entry.customAttributes) }} >
 	<div class="inner content-wrapper-inner {{- gMacros.typeClasses(entry.typeSettings) }} {{ gMacros.spacingClasses(entry.padding) }}">
@@ -51,13 +55,15 @@
 			{% else %}
 				{{ chunk.entry.render({					
 					'colorScheme': colorScheme,
-					'sizeTracker': sizeTracker
+					'sizeTracker': sizeTracker,
+					'aboveFold': aboveFold
 				}) }}
 			{% endif %}
 		{% endfor %}							
 	</div>
 	<div class="background">
-		{{ gMacros.buildElementBackground(backgroundSettings) }}
+		{# PERF (LCP): pass aboveFold so a background at the top of the page loads early and at high priority #}
+		{{ gMacros.buildElementBackground(backgroundSettings, aboveFold) }}
 	</div>		
 </div>
 

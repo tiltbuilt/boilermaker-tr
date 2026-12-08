@@ -268,6 +268,32 @@ fieldLayouts:
             userCondition: null
             warning: null
             width: 100
+          -
+            dateAdded: null
+            editCondition: null
+            elementCondition:
+              class: craft\elements\conditions\entries\EntryCondition
+              conditionRules:
+                -
+                  class: craft\fields\conditions\LightswitchFieldConditionRule
+                  fieldUid: ff69ab5e-ca5c-4a62-bf54-ea602aa3d6b4 # Imagery Type
+                  layoutElementUid: b9a4b80d-cde6-4062-bf0f-e2978af7cc60
+                  uid: 2a0062db-2004-4e64-bb4d-79265e179935
+                  value: true
+              elementType: craft\elements\Entry
+              fieldContext: global
+            elementEditCondition: null
+            fieldUid: 98165075-fd77-49fd-9602-e952214d2b53 # Video Poster
+            handle: null
+            instructions: null
+            label: null
+            required: false
+            tip: null
+            type: craft\fieldlayoutelements\CustomField
+            uid: be2ed340-1d4b-469f-b754-290d258ae2ea
+            userCondition: null
+            warning: null
+            width: 100
         name: 'Page Header Content'
         uid: 91576020-b1ff-484b-b283-d4bf8d5bd35b
         userCondition: null
@@ -481,55 +507,7 @@ fieldLayouts:
             editCondition: null
             elementCondition: null
             elementEditCondition: null
-            fieldUid: 0f72b724-e0a8-4044-a3aa-12255ade6ea1 # Basic Text with Search
-            handle: seoTitle
-            instructions: null
-            label: 'SEO - Title'
-            required: false
-            tip: null
-            type: craft\fieldlayoutelements\CustomField
-            uid: cc10ab4e-6c5a-4954-856e-d6bd34e6c077
-            userCondition: null
-            warning: null
-            width: 100
-          -
-            dateAdded: '2024-08-20T20:17:44+00:00'
-            editCondition: null
-            elementCondition: null
-            elementEditCondition: null
-            fieldUid: 0f72b724-e0a8-4044-a3aa-12255ade6ea1 # Basic Text with Search
-            handle: seoDescription
-            instructions: null
-            label: 'SEO - Description'
-            required: false
-            tip: null
-            type: craft\fieldlayoutelements\CustomField
-            uid: f6b022ac-20ad-49c3-82a8-09a1dd3d3168
-            userCondition: null
-            warning: null
-            width: 100
-          -
-            dateAdded: '2024-08-20T20:17:44+00:00'
-            editCondition: null
-            elementCondition: null
-            elementEditCondition: null
-            fieldUid: f1b466ce-fb41-471a-90d4-5d0fd23f346d # Image Asset
-            handle: seoImage
-            instructions: null
-            label: 'SEO - Image'
-            required: false
-            tip: null
-            type: craft\fieldlayoutelements\CustomField
-            uid: 2b2bc14d-e9ba-4b42-9fa9-fdf811f471bc
-            userCondition: null
-            warning: null
-            width: 100
-          -
-            dateAdded: '2024-08-20T20:17:44+00:00'
-            editCondition: null
-            elementCondition: null
-            elementEditCondition: null
-            fieldUid: 6f54afc7-9741-4a74-9500-6ac9ecabb1e9 # SEO - Robots
+            fieldUid: 6f54afc7-9741-4a74-9500-6ac9ecabb1e9 # SEO
             handle: null
             instructions: null
             label: null

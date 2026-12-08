@@ -43,20 +43,88 @@
 {% endmacro entryFooterEmbeds %}
 
 
+{# Icon Rendering #}
+
+{# ICON FIELD OUTPUT (added with the switch from the Icon Picker plugin to Craft's native Icon field)
+   Every template that outputs an icon field value goes through this macro, so the markup lives in one place.
+
+   Craft's Icon field stores only the Font Awesome icon NAME (e.g. "cart-plus"), not a style. Its value is an
+   IconData object: .name, .styles (the styles that icon exists in, from Craft's index) and .set (null for Font
+   Awesome, or the handle of a custom icon set). This macro picks the style:
+   - Brand icons (styles is just ["brands"]) always use brands; they don't exist in any other style.
+   - Everything else uses `style` (default 'solid'). Pass 'regular', 'light', 'thin' or 'duotone' where a
+     component's design calls for it. If that style isn't available for the icon, it falls back to the first
+     style the icon has, so nothing renders blank.
+   - Icons from the "Custom" set (SVG files in src/public/svg, see customIconPath in config/general.php) and the
+     "Uploaded Icons" set (Icons volume) are output from Craft's own SVG for them. `style` doesn't apply to them.
+   It also accepts a plain icon name string, so templates can pass a hard-coded icon ('caret-right').
+
+   ALL icons are output as inline SVG in a .icon-svg wrapper (app-components-global.css: sized by the surrounding
+   font-size, colored by the text color), and `classes` goes on the wrapper, so sizing classes work the same for
+   every kind of icon.
+   PERF: Font Awesome icons used to be <i class="fa-solid fa-…"> rendered by the Font Awesome webfonts. Those fonts
+   hold every icon in a style (solid 346KB, regular 426KB, brands 117KB + ~56KB CSS) and can't be subset because
+   editors choose icons in the CMS. Now the macro inlines just the icon's own SVG (~0.5-1KB), looked up with the
+   faSvg() Twig function (iconvolumesvg module) in web/dist/fa/<style>.json. The build packs those files from the
+   Font Awesome Free npm package, one file per style (fontAwesomeSvgs() in vite.config.js; FA_STYLES there lists the
+   styles that are packed). No font or Font Awesome CSS is downloaded.
+   If the requested style isn't in the build (or a hard-coded name is a brand icon), it tries solid, then brands;
+   if the icon doesn't exist at all, nothing is output.
+   Font Awesome's CSS helper classes (fa-spin, fa-fw, fa-rotate-90…) are no longer available; add CSS if needed.
+
+   aria-hidden: these icons are decorative, so screen readers skip them. Wrap icon-only links/buttons with a title,
+   aria-label or visually hidden text.
+
+   Usage: {{ gMacros.faIcon(entry.iconSelect) }}
+          {{ gMacros.faIcon(entry.iconSelect, 'light', 'text-2xl') }}
+          {{ gMacros.faIcon(entry.iconSelect ?: 'caret-right') }} #}
+{% macro faIcon(icon, style = 'solid', classes = '') %}
+	{%- if icon -%}
+		{%- set iconSet = icon.set ?? null -%}
+		{%- if iconSet -%}
+			{# Custom / uploaded set: inline SVG. Craft sanitizes it, removes <title> and marks it aria-hidden.
+			   The .icon-svg wrapper (app-components-global.css) sizes it like a Font Awesome icon (1em, text color)
+			   and takes `classes`, so the same sizing classes work for both kinds of icon. #}
+			{#- If the file was renamed or deleted (Custom folder or Icons volume), svg is null: output nothing. -#}
+			{%- set iconSvg = icon.svg -%}
+			{%- if iconSvg -%}
+				<span class="icon-svg{{ classes ? ' ' ~ classes }}">{{ iconSvg|raw }}</span>
+			{%- endif -%}
+		{%- else -%}
+			{%- set iconName = icon.name ?? icon -%}
+			{%- set iconStyles = icon.styles ?? [] -%}
+			{%- if iconStyles == ['brands'] -%}
+				{%- set iconStyle = 'brands' -%}
+			{%- elseif iconStyles is empty or style in iconStyles -%}
+				{%- set iconStyle = style -%}
+			{%- else -%}
+				{%- set iconStyle = iconStyles|first -%}
+			{%- endif -%}
+			{#- faSvg() (iconvolumesvg module, icons/FontAwesomeSvgs.php) returns the icon's SVG from the packed
+			    per-style data files in web/dist/fa, trying this style, then solid, then brands, and '' if the icon
+			    doesn't exist. It only accepts plain icon names and caches each icon. -#}
+			{%- set iconMarkup = faSvg(iconName, iconStyle) -%}
+			{%- if iconMarkup -%}
+				{#- .icon-fa: Font Awesome icons keep their own width (some are wider than tall), like the font did. -#}
+				<span class="icon-svg icon-fa{{ classes ? ' ' ~ classes }}">{{ iconMarkup|attr({'aria-hidden': 'true', 'focusable': 'false'}) }}</span>
+			{%- endif -%}
+		{%- endif -%}
+	{%- endif -%}
+{% endmacro faIcon %}
+
+
 {# Social Link Rendering #}
 
 {# Render social icon links #}
+{# ICONS: replaced the Icon Picker type branches (svg / css / sprite) with faIcon. The field is now Craft's native
+   Icon field (handle `iconSelect`; `icon` is a reserved handle in Craft 5). Social icons are almost always brand
+   icons, which faIcon detects automatically. #}
 {% macro socialIconLinks() %}
+  {% import '_macros/globalMacros' as gMacros %}
   {% if companyInfo.socialMediaLinks is defined and companyInfo.socialMediaLinks|length %}
 	{% for socialLink in companyInfo.socialMediaLinks.eagerly().all() %}
 		<a href="{{ socialLink.socialLinkUrl }}" class="social-icon-link" title="{{ socialLink.title }}" target="_blank">
-		{% if  socialLink.icon.type == 'svg' %}
-			{{  socialLink.icon.inline }}
-		{% elseif socialLink.icon.type == 'css' %}
-			<i class="{{ socialLink.icon }}"></i>								
-		{% else %}
-			<svg><use xlink:href="/dist/svg/ui-svg-sprites.svg#{{ socialLink.icon.value }}"></use></svg>
-		{% endif %}
+			{{ gMacros.faIcon(socialLink.iconSelect) }}
 		</a>
 	{% endfor %}
   {% endif %}
@@ -157,6 +225,14 @@
 
 {# SIZES ATTRIBUTES FOR IMAGES #}
 {% macro sizesAttr(sizeTracker, imageSizeField) %}
+	{# PERF (Tier 2): Fall back to 100vw at every breakpoint when no sizeTracker is passed (e.g. an image inside the page
+	   header content, which renders outside any section). Previously this would error in devMode or output an empty
+	   sizes value. The image templates now call this macro for lazy images too, so it has to be safe without it. #}
+	{% set sizeTracker = sizeTracker ?? {
+		'df': {'size': 100, 'unit': 'vw'}, 'xs': {'size': 100, 'unit': 'vw'}, 'sm': {'size': 100, 'unit': 'vw'},
+		'md': {'size': 100, 'unit': 'vw'}, 'lg': {'size': 100, 'unit': 'vw'}, 'xl': {'size': 100, 'unit': 'vw'},
+		'2xl': {'size': 100, 'unit': 'vw'},
+	} %}
 	{% set currentImgSize = 1 %}
 	{% set currentImgUnit = null %}
 	{% set imageSizeData = {
@@ -226,8 +302,54 @@
 			{% set sizesAttrOutput = sizesAttrOutput ~ ', ' %}
 		{% endif %}
 	{% endfor %}
-	{{sizesAttrOutput}}	
+	{{sizesAttrOutput}}
 {% endmacro sizesAttr %}
+
+{# SIZES ATTRIBUTES FOR REPEATER CARD IMAGES #}
+{# PERF (follow-up): shared sizes builder for the repeater card partials (cardListTopImage, cardListSideImage,
+   multiCardSlider). Each partial used to build its own sizes string assuming the repeater was always 80vw wide, and
+   used the container-query breakpoints as if they were viewport widths. Cards in a half-width column were
+   overestimated about 2x, and cards in a full-width section were underestimated (e.g. a 256px image shown at
+   ~350px). This version starts from the sizeTracker the section/column passes down (the repeater's real width).
+   For each viewport breakpoint it works out the repeater's width at that breakpoint's minimum viewport and picks
+   the card count (and image fraction, for side-image cards) the container breakpoints would apply. It then
+   outputs repeaterWidth * fraction / cardCount.
+   - sizeTracker: from the parent section/column ({'df': {'size': 90, 'unit': 'vw'}, 'xs': …}); 90vw if missing
+   - counts:      cards per row keyed by container breakpoint ('df', '@xs', '@sm' …); null = inherit smaller
+   - thresholds:  container width in px where each key starts, ascending ({'df': 0, '@xs': 400, …})
+   - fractions:   optional share of the card width the image takes, same keys (side-image cards) #}
+{%- macro repeaterSizes(sizeTracker, counts, thresholds, fractions) -%}
+	{#- trim: the indented tags below would otherwise leave whitespace in the attribute value -#}
+	{%- apply trim -%}
+	{% set fractions = fractions ?? {} %}
+	{# Viewport breakpoints (min-width, px), largest first so the sizes list matches top-down. 'df' is the
+	   unconditioned fallback (below 320px); it uses 320 as its reference width. #}
+	{% set viewportBps = {'2xl': 1536, 'xl': 1280, 'lg': 1024, 'md': 768, 'sm': 640, 'xs': 320, 'df': 320} %}
+	{% set parts = [] %}
+	{% for vpKey, vpMin in viewportBps %}
+		{% set trackSize = sizeTracker[vpKey].size ?? 90 %}
+		{% set trackUnit = sizeTracker[vpKey].unit ?? 'vw' %}
+		{# Repeater width at this breakpoint's smallest viewport. Using the low end of the range means the card
+		   count can only be under-counted, so the estimate errs slightly large (never blurry). #}
+		{% set containerPx = trackUnit == 'vw' ? (vpMin * trackSize / 100) : trackSize %}
+		{% set cardCount = 1 %}
+		{% set imgFraction = 1 %}
+		{% for cKey, cMin in thresholds %}
+			{% if containerPx >= cMin %}
+				{% if counts[cKey] ?? null %}
+					{% set cardCount = counts[cKey] %}
+				{% endif %}
+				{% if fractions[cKey] ?? null %}
+					{% set imgFraction = fractions[cKey] %}
+				{% endif %}
+			{% endif %}
+		{% endfor %}
+		{% set sizeVal = (trackSize * imgFraction / cardCount)|round(2) ~ trackUnit %}
+		{% set parts = parts|merge([vpKey == 'df' ? sizeVal : '(min-width: ' ~ vpMin ~ 'px) ' ~ sizeVal]) %}
+	{% endfor %}
+	{{- parts|join(', ') -}}
+	{%- endapply -%}
+{%- endmacro repeaterSizes %}
 
 {# Text Wrap Classes #}
 {% macro textWrapClasses(adjustments) %}
@@ -265,8 +387,17 @@
 #}
 
 {# Sets Up Background Output By Setting Up BG Data Object in order by size and passes them to output macros #}
-{%- macro buildElementBackground(adjustments) -%}	
+{# PERF (LCP): Added the optional `aboveFold` argument. The first page builder block (and anything nested inside it)
+   passes it in from pages/_entry.twig:
+   - 'priority' (or true): the block is the hero (no page header). Backgrounds load early AND at high priority.
+   - 'eager': the block sits under a page header. Backgrounds load early at normal priority, so they don't
+     compete with the page header image.
+   - false / omitted: the old lazy behaviour.
+   Previously every background image was hard-coded to loading="lazy", so a hero built from a section background
+   always loaded late. #}
+{%- macro buildElementBackground(adjustments, aboveFold) -%}
 	{% import '_macros/globalMacros' as gMacros %}
+	{% set aboveFold = aboveFold ?? false %}
 	{# Create an array with a slot for each possible layout size and then write in an object with the info for each background. Slots are named to match layuot sizes with @df for default phone vert size, write each object to its appropriate slot based on device size setting. That way the bgs are always written in the correct order #}
 	{% set bgOrder = ['df', 'xs', 'sm', 'md', 'lg', 'xl', '2xl' ] %}
 	{% set bgSet = {
@@ -280,6 +411,24 @@
 	} %}	
 	{# set null variable outside of loop to store the bg asset so that if there is a change in aspect or position settings etc. but not the asset it can still set the asset without it having to be uploaded to the field in each case #}
 	{% set bgCurrent = null %}
+
+	{# PERF (Tier 3): Collect the background assets that the components already eager-loaded
+	   (.with('bgImg', 'bgVideo', 'videoPoster')) into a lookup keyed by id. The output macros used to run a fresh
+	   craft.assets().id(...).one() query for every background variant (image, video and poster). That was
+	   several extra DB queries per section/wrapper/column on every uncached page render (time to first byte).
+	   Keys are prefixed with 'a' so Twig's merge doesn't renumber numeric ids. The output macros still fall back
+	   to a query if an asset isn't in the map (e.g. a caller that didn't eager-load). #}
+	{% set bgAssetMap = {} %}
+	{% for adjSet in adjustments %}
+		{% for fieldHandle in ['bgImg', 'bgVideo', 'videoPoster'] %}
+			{% if adjSet[fieldHandle] is defined and adjSet[fieldHandle]|length %}
+				{% set mapAsset = adjSet[fieldHandle]|first %}
+				{% if mapAsset.id is defined %}
+					{% set bgAssetMap = bgAssetMap|merge({('a' ~ mapAsset.id): mapAsset}) %}
+				{% endif %}
+			{% endif %}
+		{% endfor %}
+	{% endfor %}
 				
 	{% for adjSet in adjustments %}
 		{# determine which size setting we are dealing with and set the slot name for the bgSet object #}
@@ -321,11 +470,19 @@
 					{% set assetId = adjSet.bgVideo[0].id %}					
 				{% else %}
 					{% set assetId = '' %}
-				{% endif %}	
+				{% endif %}
+				{# PERF (LCP): Read the optional Video Poster the same way as the video asset. It is carried in the bg data
+				   object as 'poster', so like the other settings it carries over to larger breakpoints unless changed. #}
+				{% if adjSet.videoPoster is defined and adjSet.videoPoster|length %}
+					{% set posterId = adjSet.videoPoster[0].id %}
+				{% else %}
+					{% set posterId = '' %}
+				{% endif %}
 				{% set bgSet = bgSet|merge({(bgObj):{
 					'layoutSize': bgObj,
 					'type': 'video',
 					'asset': assetId,
+					'poster': posterId,
 					'aspect': 'video',
 					'bgSize': 'cover',
 					'repeat': 'bg-no-repeat',
@@ -348,8 +505,24 @@
 		{% endswitch %}				
 	{% endfor %}
 	
-	{# iterate through bgSet in order setting up data variables to pass for output #}	
-	{% for i in bgOrder %}	
+	{# PERF (LCP): Count the background variants (one per breakpoint that has a setting). Each variant is its own div,
+	   and the breakpoints it doesn't apply to hide it with display:none. Browsers still download an EAGER <img> inside a
+	   display:none parent, so making every variant eager would download all of them on every device. So:
+	   - one variant + aboveFold: loading="eager" (found by the preload scanner), plus fetchpriority="high" when
+	     aboveFold is 'priority'
+	   - several variants + aboveFold: stay lazy (hidden variants are skipped). At 'priority' they also get
+	     fetchpriority="high", so the visible one jumps the queue once it is laid out. At 'eager' there is no change
+	     from the old behaviour.
+	   A single <picture> with <source media> per breakpoint would allow eager loading in both cases. That is a larger
+	   refactor of this macro and is left for later. #}
+	{% set bgVariantCount = bgSet|filter(v => v != null)|length %}
+	{% set bgLoad = {
+		'eager': aboveFold != false and bgVariantCount == 1,
+		'priority': aboveFold == 'priority' or aboveFold is same as(true),
+	} %}
+
+	{# iterate through bgSet in order setting up data variables to pass for output #}
+	{% for i in bgOrder %}
 		{% if bgSet[(i)] != null %}
 			
 			{# Build class list for each background div #}	
@@ -390,9 +563,12 @@
 						
 			{# OUTPUT #}			
 			{% if bgCurrent.type == 'image' %}
-				{{ gMacros.backgroundImage(bgCurrent, divClasses) }}							
+				{# PERF (LCP): pass the load settings worked out above through to the image output #}
+				{{ gMacros.backgroundImage(bgCurrent, divClasses, bgLoad, bgAssetMap) }}
 			{% elseif bgCurrent.type == 'video' %}
-				{{ gMacros.backgroundVideo(bgCurrent, divClasses) }}				
+				{# PERF (LCP): pass the load settings through so the video's poster can load early at the top of the page #}
+				{# PERF (Tier 3): also pass the eager-loaded asset lookup #}
+				{{ gMacros.backgroundVideo(bgCurrent, divClasses, bgLoad, bgAssetMap) }}				
 			{% endif %}
 			
 		{% endif %}
@@ -400,14 +576,20 @@
 {%- endmacro buildElementBackground -%}
 
 {# Output for Image Background #}
-{%- macro backgroundImage(bgCurrent, divClasses) -%}
-	
+{# PERF (LCP): Added the optional `bgLoad` argument ({eager: bool, priority: bool}) from buildElementBackground.
+   When it is missing the old lazy, normal-priority output is unchanged. #}
+{# PERF (Tier 3): Added the optional `bgAssetMap` argument (eager-loaded assets keyed 'a' ~ id) from
+   buildElementBackground, so assets are looked up without a new query. #}
+{%- macro backgroundImage(bgCurrent, divClasses, bgLoad, bgAssetMap) -%}
+	{% set bgLoad = bgLoad ?? {'eager': false, 'priority': false} %}
+
 	
 	{# set classes for the background div #}
 	{% if bgCurrent.bgSize != 'contain' and bgCurrent.bgSize != 'cover' %}
 		{# output for tiling repeating image background #}
 		{% set divClasses = divClasses|merge([bgCurrent.repeat, 'bg-' ~ bgCurrent.position, 'bg-auto', bgCurrent.opacity]) %}
-		{% set bgAsset = craft.assets().id(bgCurrent.asset).one() %}
+		{# PERF (Tier 3): use the eager-loaded asset when available instead of a new query #}
+		{% set bgAsset = (bgAssetMap ?? {})['a' ~ bgCurrent.asset] ?? craft.assets().id(bgCurrent.asset).one() %}
 		{% if bgAsset != null %}			
 			{% if bgAsset.mimeType != "image/svg+xml" %}
 				{% if bgCurrent.aspect == '' or bgCurrent.aspect == 'auto' or bgCurrent.aspect == null %}
@@ -433,7 +615,8 @@
 			{% set objClasses = objClasses|merge(['object-' ~ bgCurrent.bgSize])%}
 		{% endif %}
 		{% set objClasses = objClasses|merge(['object-' ~ bgCurrent.position])%}			
-		{% set bgAsset = craft.assets().id(bgCurrent.asset).one() %}
+		{# PERF (Tier 3): use the eager-loaded asset when available instead of a new query #}
+		{% set bgAsset = (bgAssetMap ?? {})['a' ~ bgCurrent.asset] ?? craft.assets().id(bgCurrent.asset).one() %}
 		{% if bgAsset != null %}			
 			{% if bgAsset.mimeType != "image/svg+xml" %}
 				{% if bgCurrent.aspect == '' or bgCurrent.aspect == 'auto' or bgCurrent.aspect == null %}
@@ -441,26 +624,42 @@
 				{% else %}
 					{%- set xForm = 'image-' ~ bgCurrent.aspect %}
 				{% endif %}
+				{# PERF (Tier 2): use the "-webp" transforms when WebP is available, like the tiling branch above already
+				   did. Cover/contain backgrounds (the usual hero/section background) were always served as JPEG/PNG. #}
+				{% if craft.imager.serverSupportsWebp() %}
+					{%- set xForm = xForm ~ '-webp' %}
+				{% endif %}
 				{% set bgImage = craft.imagerx.transformImage(bgAsset, xForm) %}
-							
+
 				<div class="{{- divClasses|join(' ') }}">
+					{# PERF (LCP): loading, fetchpriority and sizes now follow bgLoad instead of always being lazy.
+					   sizes="auto" is only valid with loading="lazy" (an eager image falls back to 100vw anyway), so eager
+					   images get an explicit 100vw. Backgrounds fill their container; tighter sizes values are part of the
+					   Tier 2 sizes work. #}
 					<img src="{{ craft.imager.placeholder({width: bgImage[0].width, height: bgImage[0].height}) }}"
 					  width="{{bgImage[0].width}}"
 					  height="{{bgImage[0].height}}"
-					  sizes="auto"
-					  src="{{ bgImage[0].url }}"
+					  {# PERF (Tier 2): lazy backgrounds use "auto, 100vw" so browsers without sizes=auto support get a
+					     valid fallback instead of ignoring the attribute #}
+					  sizes="{{ bgLoad.eager ? '100vw' : 'auto, 100vw' }}"
+					  {# Tier 3 FIX: removed a second src attribute (the smallest transform's URL). Duplicate
+					     attributes are invalid HTML and browsers already ignored it (the first src, the placeholder,
+					     wins and srcset picks the real file), so behaviour is unchanged. #}
 					  srcset="{{ craft.imager.srcset(bgImage) }}"
 					  alt=""
 					  class="{{- objClasses|join(' ') }}"
-					  loading="lazy"
+					  loading="{{ bgLoad.eager ? 'eager' : 'lazy' }}"
+					  {% if bgLoad.priority %}fetchpriority="high"{% endif %}
 					>		
 				</div>
 			{% else %}
 				<div class="{{- divClasses|join(' ') }}">
-					<img src="{{ bgAsset.url }}"					  
+					{# PERF (LCP): SVG background follows the same bgLoad rules as raster backgrounds #}
+					<img src="{{ bgAsset.url }}"
 					  alt=""
 					  class="{{- objClasses|join(' ') }} "
-					  loading="lazy"
+					  loading="{{ bgLoad.eager ? 'eager' : 'lazy' }}"
+					  {% if bgLoad.priority %}fetchpriority="high"{% endif %}
 					>		
 				</div>
 			{% endif %}
@@ -469,24 +668,81 @@
 {%- endmacro backgroundImage -%}
 
 
+{# PERF (LCP): NEW MACRO - Video poster image.
+   Outputs the Video Poster asset as a responsive <img> that sits behind a background-style <video> (same classes, so
+   it covers the same area; the video is placed after it in the markup so it paints on top once frames arrive).
+   Why an <img> and not the <video poster=""> attribute? `poster` takes one URL only (no srcset/sizes), can't take
+   fetchpriority, and is found later by the browser. An <img> gets responsive sizes plus eager loading and high
+   priority when it is at the top of the page, which is what LCP measures for a video hero.
+   Args: poster = Asset or null | classes = array of classes | load = {eager: bool, priority: bool} #}
+{%- macro videoPosterImg(poster, classes, load) -%}
+	{% set load = load ?? {'eager': false, 'priority': false} %}
+	{% if poster is not null and poster.kind == 'image' %}
+		{% if poster.mimeType == 'image/svg+xml' %}
+			<img src="{{ poster.url }}" alt="" aria-hidden="true" class="{{ classes|join(' ') }}"
+				loading="{{ load.eager ? 'eager' : 'lazy' }}" {% if load.priority %}fetchpriority="high"{% endif %}>
+		{% else %}
+			{% set xForm = 'contentImage' %}
+			{% if craft.imager.serverSupportsWebp() %}
+				{% set xForm = xForm ~ '-webp' %}
+			{% endif %}
+			{% set posterImgs = craft.imagerx.transformImage(poster, xForm) %}
+			<img src="{{ posterImgs[0].url }}"
+				srcset="{{ craft.imager.srcset(posterImgs) }}"
+				sizes="{{ load.eager ? '100vw' : 'auto, 100vw' }}"
+				width="{{ poster.width }}"
+				height="{{ poster.height }}"
+				alt=""
+				aria-hidden="true"
+				class="{{ classes|join(' ') }}"
+				loading="{{ load.eager ? 'eager' : 'lazy' }}"
+				{% if load.priority %}fetchpriority="high"{% endif %}
+			>
+		{% endif %}
+	{% endif %}
+{%- endmacro videoPosterImg -%}
+
+
 {# Output for Video Background #}
-{%- macro backgroundVideo(bgCurrent, divClasses) -%}
+{# PERF (LCP): Added the optional `bgLoad` argument ({eager, priority}) from buildElementBackground; defaults to lazy/normal. #}
+{# PERF (Tier 3): Added the optional `bgAssetMap` argument (see backgroundImage). #}
+{%- macro backgroundVideo(bgCurrent, divClasses, bgLoad, bgAssetMap) -%}
+	{% import '_macros/globalMacros' as gMacros %}
+	{% set bgLoad = bgLoad ?? {'eager': false, 'priority': false} %}
 	{% set divClasses = divClasses|merge([bgCurrent.opacity]) %}
 	{% set objClasses = ['background', 'object-' ~ bgCurrent.bgSize, 'object-' ~ bgCurrent.position] %}
-		
-	{% set bgAsset = craft.assets().id(bgCurrent.asset).one() %}
-	{% if bgAsset != null %}							
+
+	{# PERF (Tier 3): use the eager-loaded asset when available instead of a new query #}
+		{% set bgAsset = (bgAssetMap ?? {})['a' ~ bgCurrent.asset] ?? craft.assets().id(bgCurrent.asset).one() %}
+	{% if bgAsset != null %}
 		<div class="{{- divClasses|join(' ') }}">
-			<video          
+			{# PERF (LCP): Output the Video Poster (if set) behind the video, with the same classes so it covers the same
+			   area. It follows bgLoad: eager + high priority for a single above-the-fold background, lazy otherwise. #}
+			{% set posterAsset = (bgCurrent.poster ?? '') != '' ? ((bgAssetMap ?? {})['a' ~ bgCurrent.poster] ?? craft.assets().id(bgCurrent.poster).one()) : null %}
+			{{ gMacros.videoPosterImg(posterAsset, objClasses, bgLoad) }}
+			{# PERF: Lazy video loading. Only a single-variant background at the top of the page (bgLoad.eager) gets a
+			   real `src` with preload="auto". Every other background video, including multi-breakpoint variants at the
+			   top (most of those are display:none on any given device), gets `data-src` + `data-lazy-video` +
+			   preload="none". The LAZY VIDEOS block in app.js swaps in the src when the video nears the viewport.
+			   Previously preload="" ("auto") plus autoplay meant every background video on the page, hidden breakpoint
+			   variants included, started downloading at page load.
+			   Removed loading="lazy": `loading` isn't a valid attribute on <video>, so it never deferred anything. #}
+			{% set lazyVideo = not bgLoad.eager %}
+			<video
 			  class="{{- objClasses|join(' ') }}"
 			  aria-hidden="true"
 			  role="presentation"
-			  preload=""
-			  autoplay playsinline muted loop
+			  {% if lazyVideo %}
+			  preload="none"
+			  data-lazy-video
+			  data-src="{{ bgAsset.url }}"
+			  {% else %}
+			  preload="auto"
 			  src="{{ bgAsset.url }}"
+			  {% endif %}
+			  autoplay playsinline muted loop
 			  type="{{ bgAsset.mimeType }}"
-			  loading="lazy"			  
-			></video>		
+			></video>
 		</div>
 	{% endif %}
 {%- endmacro backgroundVideo -%}

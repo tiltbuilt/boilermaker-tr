@@ -129,6 +129,32 @@ fieldLayouts:
             warning: null
             width: 100
           -
+            dateAdded: null
+            editCondition: null
+            elementCondition:
+              class: craft\elements\conditions\entries\EntryCondition
+              conditionRules:
+                -
+                  class: craft\fields\conditions\LightswitchFieldConditionRule
+                  fieldUid: 98ef6ef6-573d-4db4-9fbe-c4762deb5af5 # Media Type
+                  layoutElementUid: b8420fc7-a703-4a0b-bd5e-935c817da1de
+                  uid: 79915726-36c1-4dab-b02d-af2080b1cf73
+                  value: true
+              elementType: craft\elements\Entry
+              fieldContext: global
+            elementEditCondition: null
+            fieldUid: 98165075-fd77-49fd-9602-e952214d2b53 # Video Poster
+            handle: null
+            instructions: null
+            label: null
+            required: false
+            tip: null
+            type: craft\fieldlayoutelements\CustomField
+            uid: 251358f9-add0-478d-98d3-fa4b3c1032cd
+            userCondition: null
+            warning: null
+            width: 100
+          -
             dateAdded: '2025-05-19T20:51:50+00:00'
             editCondition: null
             elementCondition: null
@@ -144,116 +170,6 @@ fieldLayouts:
             userCondition: null
             warning: null
             width: 100
-          -
-            dateAdded: '2025-11-18T18:28:08+00:00'
-            editCondition: null
-            elementCondition: null
-            elementEditCondition: null
-            fieldUid: bb89e543-0de1-4a53-9480-2e7c0e8a69a5 # Aspect Ratio
-            handle: frameAspect
-            instructions: 'Sets the minimum aspect ratio of the media (photo/video) side of the section.'
-            label: 'Frame Aspect Ratio'
-            required: false
-            tip: null
-            type: craft\fieldlayoutelements\CustomField
-            uid: 8fc46ec7-b189-44e4-a079-71d24023c129
-            userCondition: null
-            warning: null
-            width: 50
-          -
-            dateAdded: '2025-05-19T20:51:50+00:00'
-            editCondition: null
-            elementCondition:
-              class: craft\elements\conditions\entries\EntryCondition
-              conditionRules:
-                -
-                  class: craft\fields\conditions\LightswitchFieldConditionRule
-                  fieldUid: 98ef6ef6-573d-4db4-9fbe-c4762deb5af5 # Media Type
-                  layoutElementUid: b8420fc7-a703-4a0b-bd5e-935c817da1de
-                  uid: e2201981-383c-4a7b-a446-d79cb7f8fe15
-                  value: false
-              elementType: craft\elements\Entry
-              fieldContext: global
-            elementEditCondition: null
-            fieldUid: bb89e543-0de1-4a53-9480-2e7c0e8a69a5 # Aspect Ratio
-            handle: mediaAspect
-            instructions: 'Sets what the aspect ratio of the media being displayed within the frame. '
-            label: 'Media Aspect Ratio'
-            required: false
-            tip: null
-            type: craft\fieldlayoutelements\CustomField
-            uid: ff551936-da17-48b8-b0da-ca1cd8659145
-            userCondition: null
-            warning: null
-            width: 50
-          -
-            dateAdded: '2025-11-18T20:02:48+00:00'
-            editCondition: null
-            elementCondition: null
-            elementEditCondition: null
-            fieldUid: 0fe2ca3f-eb30-4294-96a2-1154bd95e41e # Background Position
-            handle: mediaPosition
-            instructions: null
-            label: 'Media Position'
-            required: false
-            tip: null
-            type: craft\fieldlayoutelements\CustomField
-            uid: f0ae8cb9-4b03-4fc4-ae5f-3b8a141fd7c7
-            userCondition: null
-            warning: null
-            width: 100
-          -
-            dateAdded: '2025-09-28T21:05:51+00:00'
-            editCondition: null
-            elementCondition:
-              class: craft\elements\conditions\entries\EntryCondition
-              conditionRules:
-                -
-                  class: craft\fields\conditions\LightswitchFieldConditionRule
-                  fieldUid: 98ef6ef6-573d-4db4-9fbe-c4762deb5af5 # Media Type
-                  layoutElementUid: b8420fc7-a703-4a0b-bd5e-935c817da1de
-                  uid: e48e37e2-4cac-4ecf-b115-2ef25dbc79f7
-                  value: false
-              elementType: craft\elements\Entry
-              fieldContext: global
-            elementEditCondition: null
-            fieldUid: 2186e435-0cf5-4c2f-8436-888d6d2e00c9 # Image Settings
-            handle: null
-            instructions: 'Use this field to change settings for the image on a per device basis. You can change to a different image at certain device sizes or change the aspect ratio of the image being used, etc.'
-            label: null
-            required: false
-            tip: null
-            type: craft\fieldlayoutelements\CustomField
-            uid: ab87dfa8-679a-46ff-9570-d5d45c9f8fea
-            userCondition: null
-            warning: null
-            width: 100
-          -
-            dateAdded: '2025-11-18T20:02:48+00:00'
-            editCondition: null
-            elementCondition:
-              class: craft\elements\conditions\entries\EntryCondition
-              conditionRules:
-                -
-                  class: craft\fields\conditions\LightswitchFieldConditionRule
-                  fieldUid: 98ef6ef6-573d-4db4-9fbe-c4762deb5af5 # Media Type
-                  layoutElementUid: b8420fc7-a703-4a0b-bd5e-935c817da1de
-                  uid: 82bb92f8-288b-462a-b013-f34584b02863
-                  value: true
-              elementType: craft\elements\Entry
-              fieldContext: global
-            elementEditCondition: null
-            fieldUid: 7a8599c0-dfe2-4df7-b924-2368c50d96c4 # Video Settings
-            handle: null
-            instructions: null
-            label: null
-            required: false
-            tip: null
-            type: craft\fieldlayoutelements\CustomField
-            uid: cc6a5bff-efd4-4f64-beab-a2f849154ac7
-            userCondition: null
-            warning: null
-            width: 100
         name: Media
         uid: 72506d55-7177-4860-a2e6-a41a385c844b
         userCondition: null
@@ -261,34 +177,18 @@ fieldLayouts:
         elementCondition: null
         elements:
           -
-            dateAdded: '2025-05-19T20:51:50+00:00'
+            dateAdded: '2026-12-08T20:11:53+00:00'
             editCondition: null
             elementCondition: null
             elementEditCondition: null
-            fieldUid: eb38218b-e090-4cec-807f-ab70934109ba # First Last
-            handle: contentPositionSmall
-            instructions: null
-            label: 'Content Position - Small Devices'
-            required: false
-            tip: null
-            type: craft\fieldlayoutelements\CustomField
-            uid: c925ca02-b02f-480b-8f3c-f42db0c308ca
-            userCondition: null
-            warning: null
-            width: 100
-          -
-            dateAdded: '2025-09-28T21:18:13+00:00'
-            editCondition: null
-            elementCondition: null
-            elementEditCondition: null
-            fieldUid: c12d2808-0b82-4820-9af1-d1e45e27fc9e # Content Column Layout
+            fieldUid: ff514bb8-e44f-4872-828c-6d0e2349ad56 # Layout
             handle: null
             instructions: null
             label: null
             required: false
             tip: null
             type: craft\fieldlayoutelements\CustomField
-            uid: e69d7c3f-6b38-4d8f-b9b7-e7eaa10b6658
+            uid: 25079823-c687-4cdd-85b7-84c562120b81
             userCondition: null
             warning: null
             width: 100

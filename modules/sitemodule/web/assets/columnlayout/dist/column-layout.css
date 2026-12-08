@@ -1,0 +1,455 @@
+.column-layout-field {
+	/* Colours for "set here" / "inherited" states. Craft's blues aren't remapped by the Dark Mode
+	   plugin, so they get dark values below. Surfaces stay transparent to suit either theme. */
+	--clf-border: var(--gray-200);
+	--clf-accent: var(--blue-600);
+	--clf-own-bg: var(--blue-050);
+	--clf-own-fg: var(--blue-800);
+	--clf-own-border: var(--blue-400);
+	--clf-bar-border: var(--blue-300);
+	--clf-inherited-fg: var(--blue-700);
+	--clf-mini: var(--blue-500);
+	container-type: inline-size;
+}
+
+/* Solspace Dark Mode sets data-dark-mode="dark" on <html> */
+:root[data-dark-mode="dark"] .column-layout-field {
+	--clf-border: var(--dm-border, #3d444d);
+	--clf-accent: #58a6ff;
+	--clf-own-bg: color-mix(in srgb, #388bfd 22%, var(--dm-overlay, #1c2128));
+	--clf-own-fg: #a5d6ff;
+	--clf-own-border: #388bfd;
+	--clf-bar-border: #1f6feb;
+	--clf-inherited-fg: var(--dm-link, #82b2e2);
+	--clf-mini: #388bfd;
+}
+
+/* ---------- Tabs (one per breakpoint) ---------- */
+
+.column-layout-field__tabs {
+	display: grid;
+	grid-auto-columns: minmax(0, 1fr);
+	grid-auto-flow: column;
+}
+
+.column-layout-field__tab {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 2px;
+	min-width: 0;
+	padding: 8px 3px 7px;
+	border: 0;
+	border-top: 1px solid transparent;
+	border-radius: 6px 6px 0 0;
+	/* The line under unselected tabs; drawn as a shadow so it runs unbroken from tab to tab */
+	box-shadow: inset 0 -1px 0 var(--clf-border);
+	background: transparent;
+	color: var(--text-color);
+	cursor: pointer;
+}
+
+.column-layout-field__tab:hover {
+	background: var(--gray-050);
+}
+
+.column-layout-field__tab:focus-visible {
+	outline: none;
+	box-shadow: var(--focus-ring);
+}
+
+.column-layout-field__tab.is-selected:focus-visible {
+	box-shadow: var(--focus-ring);
+}
+
+/* The selected tab opens into the panel below: outlined on three sides, no bottom line */
+.column-layout-field__tab.is-selected {
+	padding-inline: 2px;
+	border: 1px solid var(--clf-border);
+	border-bottom: 0;
+	box-shadow: none;
+}
+
+.column-layout-field__tab.is-selected:hover {
+	background: transparent;
+}
+
+.column-layout-field__tab-icon {
+	display: flex;
+	color: var(--gray-500);
+}
+
+.column-layout-field__tab-icon svg {
+	width: 18px;
+	height: 18px;
+	fill: currentColor;
+}
+
+.column-layout-field__tab-icon.is-rotated svg {
+	transform: rotate(90deg);
+}
+
+.column-layout-field__tab.is-set .column-layout-field__tab-icon {
+	color: var(--clf-accent);
+}
+
+.column-layout-field__tab-name {
+	max-width: 100%;
+	overflow: hidden;
+	font-size: 12px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.column-layout-field__tab-min {
+	font-size: 11px;
+	color: var(--light-text-color);
+}
+
+.column-layout-field__mini {
+	position: relative;
+	width: 70%;
+	height: 4px;
+	margin-top: 3px;
+	overflow: hidden;
+	border-radius: 2px;
+	background: var(--gray-100);
+}
+
+.column-layout-field__mini span {
+	position: absolute;
+	inset: 0 auto 0 0;
+	border-radius: 2px;
+	background: var(--clf-mini);
+}
+
+.column-layout-field__mini span.is-inherited {
+	background: var(--gray-350);
+}
+
+.column-layout-field__dot {
+	position: absolute;
+	top: 6px;
+	right: 8px;
+	width: 6px;
+	height: 6px;
+	border-radius: 3px;
+	background: var(--clf-accent);
+	visibility: hidden;
+}
+
+.column-layout-field__tab.is-set .column-layout-field__dot {
+	visibility: visible;
+}
+
+/* Narrow slideouts: icon, minimum width and bar only; a slimmer notes column */
+@container (max-width: 520px) {
+	.column-layout-field__tab-name {
+		display: none;
+	}
+
+	.column-layout-field__section {
+		grid-template-columns: 44px minmax(0, 1fr) 88px;
+	}
+}
+
+/* ---------- Panel ---------- */
+
+.column-layout-field__panel {
+	padding: 14px 14px 4px;
+	border: 1px solid var(--clf-border);
+	border-top: 0;
+	border-radius: 0 0 6px 6px;
+}
+
+.column-layout-field__section {
+	display: grid;
+	/* Right column fits the longest note ("From Large screen") on one line */
+	grid-template-columns: 52px minmax(0, 1fr) 116px;
+	gap: 10px;
+	align-items: center;
+	margin-bottom: 10px;
+}
+
+.column-layout-field__label {
+	font-size: 12px;
+	color: var(--medium-text-color);
+}
+
+.column-layout-field__aside {
+	min-width: 0;
+}
+
+.column-layout-field__note {
+	display: block;
+	overflow: hidden;
+	font-size: 11px;
+	line-height: 1.3;
+	color: var(--light-text-color);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* ---------- Reset bar ---------- */
+
+.column-layout-field__footer {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	min-height: 32px;
+	margin: 4px -14px 0;
+	padding: 4px 14px;
+	border-top: 1px solid var(--clf-border);
+}
+
+/* Reset-all sits on the right; the status message (with Undo) takes the left */
+.column-layout-field__footer > :last-child {
+	margin-left: auto;
+}
+
+.column-layout-field__link {
+	padding: 4px 0;
+	border: 0;
+	background: transparent;
+	color: var(--medium-text-color);
+	font-size: 12px;
+	cursor: pointer;
+}
+
+.column-layout-field__link:hover {
+	color: var(--text-color);
+	text-decoration: underline;
+}
+
+.column-layout-field__link:focus-visible {
+	outline: none;
+	border-radius: 3px;
+	box-shadow: var(--focus-ring);
+}
+
+.column-layout-field__link--strong {
+	color: var(--clf-accent);
+	font-weight: 600;
+}
+
+.column-layout-field__status {
+	display: inline-flex;
+	gap: 8px;
+	align-items: center;
+	font-size: 12px;
+	color: var(--text-color);
+}
+
+.column-layout-field__controls {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+	align-items: center;
+}
+
+/* ---------- Width ruler ---------- */
+
+.column-layout-field__track {
+	position: relative;
+	height: 34px;
+	border-radius: 6px;
+	background: var(--gray-050);
+	box-shadow: inset 0 0 0 1px var(--gray-200);
+	cursor: pointer;
+	user-select: none;
+	touch-action: none;
+}
+
+.column-layout-field__track:focus-visible {
+	outline: none;
+	box-shadow: var(--focus-ring);
+}
+
+.column-layout-field__tick {
+	position: absolute;
+	top: 7px;
+	bottom: 7px;
+	width: 1px;
+	background: var(--gray-200);
+}
+
+.column-layout-field__bar {
+	position: absolute;
+	top: 3px;
+	bottom: 3px;
+	left: 3px;
+	display: flex;
+	align-items: center;
+	min-width: 28px;
+	padding-left: 8px;
+	box-sizing: border-box;
+	border: 1px solid var(--clf-bar-border);
+	border-radius: 5px;
+	background: var(--clf-own-bg);
+	color: var(--clf-own-fg);
+	font-size: 12px;
+	white-space: nowrap;
+}
+
+.column-layout-field__bar.is-inherited {
+	border-style: dashed;
+	border-color: var(--gray-300);
+	background: transparent;
+	color: var(--medium-text-color);
+}
+
+.column-layout-field__grip {
+	position: absolute;
+	top: 0;
+	right: -7px;
+	bottom: 0;
+	display: flex;
+	justify-content: center;
+	width: 14px;
+	cursor: ew-resize;
+}
+
+.column-layout-field__grip::after {
+	content: "";
+	width: 3px;
+	margin: 6px 0;
+	border-radius: 2px;
+	background: var(--clf-accent);
+}
+
+.column-layout-field__bar.is-inherited .column-layout-field__grip {
+	display: none;
+}
+
+/* Same height as the ruler beside it (Craft's .btn.small is shorter) */
+.column-layout-field .btn.column-layout-field__toggle {
+	width: 100%;
+	height: 34px;
+	min-height: 34px;
+}
+
+.column-layout-field [hidden] {
+	display: none !important;
+}
+
+/* ---------- Order and align buttons ---------- */
+
+.column-layout-field .btn.column-layout-field__opt {
+	min-width: 34px;
+	height: 30px;
+}
+
+.column-layout-field__opt--icon svg {
+	width: 15px;
+	height: 15px;
+	fill: currentColor;
+}
+
+/* Set on this breakpoint: filled. Inherited: dashed outline */
+.column-layout-field .btn.column-layout-field__opt.is-own,
+.column-layout-field__stepper.is-own {
+	background: var(--clf-own-bg);
+	color: var(--clf-own-fg);
+	box-shadow: inset 0 0 0 1px var(--clf-own-border);
+}
+
+.column-layout-field .btn.column-layout-field__opt.is-inherited,
+.column-layout-field__stepper.is-inherited {
+	color: var(--clf-inherited-fg);
+	box-shadow: none;
+	outline: 1px dashed var(--clf-own-border);
+	outline-offset: -1px;
+}
+
+.column-layout-field__stepper {
+	display: inline-flex;
+	align-items: stretch;
+	height: 30px;
+	overflow: hidden;
+	border-radius: 5px;
+	background: var(--gray-100);
+}
+
+.column-layout-field__step {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 28px;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	color: inherit;
+	cursor: pointer;
+}
+
+.column-layout-field__step svg {
+	width: 12px;
+	height: 12px;
+	fill: currentColor;
+}
+
+.column-layout-field__step:hover:not(:disabled) {
+	background: var(--gray-200);
+}
+
+.column-layout-field__step:disabled {
+	opacity: 0.35;
+	cursor: default;
+}
+
+.column-layout-field__number {
+	width: 34px;
+	padding: 0;
+	border: 0;
+	border-left: 1px solid var(--gray-200);
+	border-right: 1px solid var(--gray-200);
+	background: transparent;
+	color: inherit;
+	font-size: 13px;
+	text-align: center;
+	-moz-appearance: textfield;
+}
+
+.column-layout-field__number::-webkit-inner-spin-button,
+.column-layout-field__number::-webkit-outer-spin-button {
+	margin: 0;
+	-webkit-appearance: none;
+}
+
+.column-layout-field__number:focus-visible,
+.column-layout-field__step:focus-visible,
+.column-layout-field__clear:focus-visible {
+	outline: none;
+	box-shadow: var(--focus-ring);
+}
+
+.column-layout-field__clear {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 26px;
+	height: 26px;
+	padding: 0;
+	border: 0;
+	border-radius: 13px;
+	background: transparent;
+	color: var(--medium-text-color);
+	cursor: pointer;
+}
+
+.column-layout-field__clear:hover {
+	background: var(--gray-100);
+	color: var(--text-color);
+}
+
+.column-layout-field__clear svg {
+	width: 12px;
+	height: 12px;
+	fill: currentColor;
+}
+
+.column-layout-field button:disabled,
+.column-layout-field input:disabled {
+	cursor: default;
+}

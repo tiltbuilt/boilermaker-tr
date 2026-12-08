@@ -1,5 +1,55 @@
 # Changelog
 
+## 3.5.0 - 2026-12-08
+
+### Upgraded
+- Craft (5.12.5) and plugins, including Formie 4.4, Blitz 5.16, SEOmatic 5.1.25, CKEditor 5.11, Feed Me 6.19, Navigation 4.3 and Button Box 5.1.2; dependency updates include Carbon 3, Laravel `illuminate/*` 11 and several Symfony 8 packages
+
+### Added
+- Column Layout field type (site module): a column's width, order and vertical alignment per breakpoint in one visual control, with a tab per screen size, inheritance from smaller sizes, and reset with undo. Replaces the column entry type's Column Layout matrix (content migrated by `m261120_120000_column_layout_visual`)
+- Row Layout field type: a layout row's column alignment and gutter per breakpoint, built like Column Layout. Replaces the Layout entry type's Layout Settings matrix
+- Split Layout field type: the Side by Side Media section's layout per breakpoint (phone order, content width/side/alignment, media frame minimum ratio and media position), with help tooltips on each setting
+- Build-time critical CSS per layout: `ddev critical` generates `src/public/critical/<layout>.css`, the layout inlines it and loads the main stylesheet without blocking; the build warns when it's out of date
+- `ddev perf` / `ddev hmr` commands to switch between the production build and the Vite dev server, and `ddev lighthouse` for repeatable local performance tests (fresh headless Chrome, median of several runs)
+- Custom (`src/public/svg`) and Uploaded (Icons volume) icon sets in Craft's Icon field, alongside Font Awesome
+- Video Poster field on page headers, backgrounds and side media, and lazy loading for off-screen videos
+- Color Scheme swatch images generated from the theme's color schemes, plus a `color-scheme-swatches` Claude skill to regenerate them
+- `--spacing-block` variable for block component top margins
+- `contentImage-2400` Imager transform (uncropped, up to 2400px) for images drawn wider than 1600px on high-density screens
+- `aboveFold` levels passed from the first page builder block so top-of-page images and backgrounds load eagerly, with `fetchpriority="high"` only on the hero
+- Preconnect to the image CDN host, derived from a real Imager URL
+
+### Changed
+- Icon Picker plugin replaced by Craft's native Icon field (`iconSelect`); Font Awesome Free is rendered as inline SVG from per-style data files built by Vite instead of webfonts (content migrated by `m261119_160000_icon_picker_to_native_icon`)
+- Page transitions are now CSS cross-document view transitions; Motion+ Curtains and its SEO/analytics re-run JavaScript were removed
+- Side by Side Media section reworked: the media always covers its whole side, the frame ratio is a minimum so short content doesn't leave a thin sliver, and the side grows with the content; Media tab reduced to the media itself
+- Page Header Color Scheme and the Button Box Colours fields converted to Button Box Visual Choice swatches; Color Picker gets a checkerboard Transparent swatch
+- Pages entry type uses SEOmatic's SEO field (all features on) instead of separate SEO title/description/image fields; repeater cards use its image
+- Swiper loads only on pages with a slider (app.js roughly halved); Formie scripts load only where a form appears, including the footer, and its CSS no longer blocks rendering
+- Formie form template updated for Formie 4's theme config (button positions); Formie project config and form statuses added
+- Imager upscaling turned off, so image srcsets stop at the original width; WebP transforms used wherever WebP is advertised
+- Image `sizes` rebuilt from the real layout width for columns, repeater cards, CTAs, slides and side media
+- Built CSS kept ASCII-only (non-ASCII written as escapes)
+- Composer setup restructured (`composer.json.main` replaces `composer.json.default`)
+
+### Removed
+- Icon Picker, Critter and Pickture plugins
+- Motion+ (`motion-plus`) and Curtains page transitions; the free `motion` package is now a direct dependency
+- Font Awesome webfonts and kit script
+- Pages SEO Title, SEO Description and SEO Image field placements; `userIcon` field on the icon block
+- Column Layout, Layout Settings, Content Column Layout, Image Settings and Video Settings matrices with their row types and now-unused fields
+
+### Fixed
+- Page Header Background Color and Text Color overrides were never applied
+- List bullets showing as "â€¢" in production builds
+- Text-arrow buttons showing an empty box instead of the arrow (Font Awesome webfont no longer loaded)
+- Reveal animations hid content already in view on load, delaying LCP
+- Side media per-breakpoint settings never applied, empty `<source>` srcsets, and media positions that only ever showed the centre (`object-*` classes weren't safelisted)
+- Column sizeTracker read the wrong field, so column images downloaded about twice the pixels needed; repeater card, CTA, slide and multi-card slider `sizes` errors
+- Repeater card placeholder thumbnail ran an asset query per card
+- Reusable module wrapper backgrounds never rendered and its image sizes were invalid
+- Column vertical alignment never output a class; missing `2xl:` column span classes in the safelist
+
 ## 3.4.1.3 - 2026-08-23
 
 ### Upgraded
