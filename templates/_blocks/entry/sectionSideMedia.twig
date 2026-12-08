@@ -183,14 +183,20 @@
 				  {% if posterUrl %}poster="{{ posterUrl }}"{% endif %}
 				></video>
 			{% else %}
-				{# One uncropped image (contentImage transforms, 320-1600px): the cover crop and media position decide
+				{# One uncropped image (contentImage-2400 transforms, 320-2400px): the cover crop and media position decide
 				   what shows, so a pre-cropped transform per aspect ratio is no longer needed.
-				   - sizesOut: lazy images use "auto, <computed>" (Chrome sizes from layout; others use the computed list).
+				   - sizes: always the computed list (mediaSizes, above), never "auto". IMAGE SIZING FIX: other templates
+				     prefix lazy images with "auto, ", which makes Chrome size the image from its layout WIDTH. Here the
+				     photo is scaled to COVER its frame, so when the frame is squarer than the photo it's drawn wider than
+				     its box, and the width-based pick was too small (soft): e.g. a 16:9 photo in a 390px square frame
+				     needs a ~700px file and got 420px. mediaSizes already allows for that scaling.
 				   - isPriority: fetchpriority="high" only when this section is the hero (aboveFold == 'priority') and
 				     lazy loading is off. #}
 				{% set useWebp = craft.imager.serverSupportsWebp() %}
-				{% set transformedImages = craft.imagerx.transformImage(mediaAsset, 'contentImage' ~ (useWebp ? '-webp' : '')) %}
-				{% set sizesOut = entry.lazyLoadImg ? 'auto, ' ~ mediaSizes : mediaSizes %}
+				{# IMAGE SIZING: the contentImage-2400 transform (config/imager-x-transforms.php) is contentImage with sizes
+				   up to 2400px instead of 1600, for the extra width the cover crop can need on high-density screens. #}
+				{% set transformedImages = craft.imagerx.transformImage(mediaAsset, 'contentImage-2400' ~ (useWebp ? '-webp' : '')) %}
+				{% set sizesOut = mediaSizes %}
 				{% set aboveFoldVal = aboveFold ?? false %}
 				{% set isPriority = not entry.lazyLoadImg and (aboveFoldVal == 'priority' or aboveFoldVal is same as(true)) %}
 				<img src="{{ craft.imager.placeholder({width: mediaAsset.width, height: mediaAsset.height}) }}"
