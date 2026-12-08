@@ -1,0 +1,18 @@
+columnSuffix: null
+handle: rowLayout
+instructions: 'How the columns sit in this row and the space between them, per screen size. Unset screen sizes inherit from the smaller one; anything never set uses the default (columns match heights, 2x gutter).'
+name: 'Layout Settings'
+searchable: false
+settings:
+  breakpoints:
+    - xs
+    - sm
+    - md
+    - lg
+    - xl
+    - 2xl
+tip: null
+translationKeyFormat: null
+translationMethod: none
+type: modules\sitemodule\fields\RowLayout
+warning: null

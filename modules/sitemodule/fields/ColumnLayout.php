@@ -23,8 +23,10 @@ class ColumnLayout extends Field implements PreviewableFieldInterface
      * Tab content per breakpoint: Craft (Font Awesome) icon, name, minimum width and the longer label
      * used in tooltips and settings. Widths match --breakpoint-* in src/css/app-theme-global.css.
      * `rotate` turns the icon sideways (a phone in landscape).
+     * ROW LAYOUT: public (was private) so the Row Layout field (RowLayout.php) shows the same tabs; one list to edit
+     * if a project's breakpoints differ.
      */
-    private const DEVICES = [
+    public const DEVICES = [
         'df' => ['icon' => 'laptop-mobile', 'name' => 'All sizes', 'min' => 'base', 'label' => 'Default: all screen sizes'],
         'xs' => ['icon' => 'mobile-screen', 'name' => 'Phone', 'min' => '320+', 'label' => 'xs: 320px and up'],
         'sm' => ['icon' => 'mobile-screen', 'name' => 'Large phone', 'min' => '640+', 'label' => 'sm: 640px and up', 'rotate' => true],

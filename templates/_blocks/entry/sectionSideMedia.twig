@@ -125,8 +125,14 @@
 			{% if layoutSetting.columnWidth != newSettings.columnWidth and layoutSetting.columnWidth != '' %}
 				{% set newSettings = newSettings|merge({'columnWidth': (layoutSetting.columnWidth.value)}) %}			
 			{% endif %}
-			{% if layoutSetting.gutterSize != newSettings.gap and layoutSetting.gutterSize != '' %}
-				{% set newSettings = newSettings|merge({'gap': 'gap-section-x-' ~ (layoutSetting.gutterSize.value)}) %}			
+			{# ROW LAYOUT FIX: the Side Photo Content Layout Adjustment rows have no Gutter Size field. `gutterSize` only
+			   resolved (to empty) because that handle existed on the Layout entry type's Layout Settings Matrix rows;
+			   with that Matrix replaced by the Row Layout field, reading it directly is an "unknown method" error (and
+			   `??` doesn't help: Craft throws rather than reporting it undefined). Checking the row's field layout first
+			   keeps this working, and ready for a Gutter Size field added to these rows later. #}
+			{% set rowGutter = layoutSetting.getFieldLayout().getFieldByHandle('gutterSize') ? layoutSetting.getFieldValue('gutterSize') : '' %}
+			{% if rowGutter|length and rowGutter != newSettings.gap %}
+				{% set newSettings = newSettings|merge({'gap': 'gap-section-x-' ~ (rowGutter.value ?? rowGutter)}) %}
 			{% endif %}
 			{% if layoutSetting.columnPosition != newSettings.contentPosition and layoutSetting.columnPosition != '' %}
 				{% set newSettings = newSettings|merge({'contentPosition': (layoutSetting.columnPosition.value)}) %}			

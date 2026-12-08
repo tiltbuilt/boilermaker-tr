@@ -303,7 +303,6 @@ meta:
     b1dd9550-b7de-4c8d-ac15-30a80aef59ff: 'Text Case' # Text Case
     b1e1aad8-a87c-4914-9445-bbbbb92076ee: Heading # Heading
     b4c4f21e-35c3-40ba-b812-86a3bc213582: 'Main Heading Text' # Main Heading Text
-    b9dd4da2-a4a7-4a18-960b-da3b1204513f: 'Layout Adjustment' # Layout Adjustment
     b81cc92d-9e5b-440d-8461-cdf9ab64807e: Opacity # Opacity
     b644bda8-1050-46f5-9453-0b3d19812289: Documents # Documents
     b688f2ad-48f2-460c-ad2c-ad3dc97599ca: 'Device Size' # Device Size
@@ -334,7 +333,7 @@ meta:
     d7a280bb-af78-455c-9bd1-1fc2f7e4018d: OpenClosed # OpenClosed
     d12df536-921c-4ee2-b0bc-84a97d7c9e95: 'Column Background Color' # Column Background Color
     d85e2e7b-6380-4c46-8ebd-36ad0a2eee46: 'Tab Panel' # Tab Panel
-    d155be44-8228-40a0-92f8-496642d3e644: 'Layout Settings' # Layout Settings
+    08854089-fa3d-4631-a083-66656e4878fc: 'Layout Settings' # Layout Settings
     d897b42d-3d26-4db5-b105-29c871b31ffb: 'Limited Content' # Limited Content
     dbe6c627-9b3d-4c00-9b60-25f1964d8a29: 'Background Videos' # Background Videos
     df144842-8cb5-4008-8427-22974b6fe49c: 'Icon Vertical Alignment' # Icon Vertical Alignment
