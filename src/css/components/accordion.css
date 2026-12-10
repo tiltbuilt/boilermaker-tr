@@ -49,13 +49,15 @@
 			color: var(--color-link);
 		}
 
+		/* FIX: the three hover variables these read (--color-accordion-button-text-hover, -bg-hover, -icon-hover) aren't
+		   defined by any color scheme, so hover/active didn't change anything. Now the scheme's semantic colors. */
 		&:hover, &.active {
-			color: var(--color-accordion-button-text-hover);
-			background-color: var(--color-accordion-button-bg-hover);
+			color: var(--color-link-hover);
+			background-color: var(--color-bg-alt);
 			outline: none;
 
 			.accordion-icon {
-				color: var(--color-accordion-button-icon-hover);
+				color: var(--color-link-hover);
 			}
 		}
 

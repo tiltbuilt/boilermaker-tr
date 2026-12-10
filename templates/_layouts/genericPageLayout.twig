@@ -34,7 +34,10 @@
    small query; Blitz caches the page in production). Every image goes through the same transformer/host, so any
    one gives the right origin. If a site has no images at all, nothing is output. #}
 {% set cdnSampleAsset = null %}
-{% if entry is defined and entry and entry.pageHeaderImage is defined %}
+{# FIX: `entry.pageHeaderImage is defined` is true in Craft 5 for any field handle that exists in the system, even when
+   this entry's field layout doesn't have it; the value is then null and .one() threw. Entry types without a Page Header
+   Image field (e.g. Modals, via the modal endpoint) got a Twig error. `?? null` is the safe test. #}
+{% if entry is defined and entry and (entry.pageHeaderImage ?? null) %}
 	{% set cdnSampleAsset = entry.pageHeaderImage.one() %}
 {% endif %}
 {% if not cdnSampleAsset %}

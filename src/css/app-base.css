@@ -44,12 +44,14 @@
   }
   
   a {
-    color: var(--color-text-link);
+    /* FIX: was --color-text-link, which no color scheme defines any more (3.5 schemes use --color-link), so links
+       just inherited the text color */
+    color: var(--color-link);
     transition: color 0.3s ease-in;
     
     &:hover {
 	  /* put hover styles for standard text links here */
-      color: var(--color-text-link-hover);
+      color: var(--color-link-hover); /* FIX: was the undefined --color-text-link-hover */
     }  
   }
 

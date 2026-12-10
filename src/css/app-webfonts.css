@@ -10,6 +10,20 @@
  *   Preload only those; preloading every weight makes them compete with the LCP image.
  */
 
+/* DECLARE EACH FONT FILE AT ITS REAL WEIGHT. `font-weight` in @font-face says which weight the file IS, not which
+ * weight it should be used at. A font that only comes as its bold cut must be declared `font-weight: bold` (700):
+ * declared `normal`, every heading that asks for bold gets the browser's synthetic bold drawn on top of an already-bold
+ * font, so it looks smeared and too heavy. Declared at its real weight, any requested weight uses the file as it is.
+ *
+ *  @font-face {
+ *	 font-family: 'display-bold';
+ *	 src: url('/dist/fonts/display-bold.woff2') format('woff2');
+ *	 font-weight: bold;    // the file is the bold cut
+ *	 font-style: normal;
+ *	 font-display: swap;
+ *  }
+ */
+
 /* EXAMPLE:
   @font-face {
 	 font-family: 'brother 1816';

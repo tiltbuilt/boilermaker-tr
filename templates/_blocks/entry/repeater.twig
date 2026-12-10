@@ -56,7 +56,9 @@
 {% set listData = [] %}
 {# SEO: 'seoImage' removed from the eager-load list. That field was dropped from the Pages SEO tab in favour of the
    SEOmatic "SEO" field (handle seo, formerly seoRobots); its image is looked up in one batch below instead. #}
-{% set imgWith = ['headerImgSm', 'headerImg', 'imageAsset'] %}
+{# FEATURED IMAGE: 'featuredImage' added, the usual handle for a blog post's image (not in the boilerplate itself;
+   projects add it). Eager loading skips handles no listed entry has, like headerImgSm/headerImg here. #}
+{% set imgWith = ['headerImgSm', 'headerImg', 'imageAsset', 'featuredImage'] %}
 
 {% switch contentType %}
 	{% case "contentCards" %}
@@ -105,6 +107,12 @@
    fall back to it don't each run an asset query via listItem.image[0]. Falls back to
    the auto-injected gSettings global if rendered outside the boiler layout. #}
 {% set siteThumb = siteGlobals.thumbnailPlaceholder ?? gSettings.thumbnailPlaceholder %}
+{# FIX: the gSettings fallback is an AssetQuery, not a list, and the card partials read listItem.image[0], which threw
+   'Key "0" does not exist' for every card using the placeholder. Run the query once here so it's a list. (The
+   eager-loaded value is a collection; its .all() just returns its items as an array, so both cases end up the same.) #}
+{% if siteThumb and siteThumb.all is defined %}
+	{% set siteThumb = siteThumb.all() %}
+{% endif %}
 {# SEO: card images used to prefer the old seoImage field. They now prefer the image set in the entry's SEOmatic
    "SEO" field (General tab > SEO Image, when its source is "Custom Image"), so listing cards keep matching the
    page's social/SEO image. The asset IDs are collected first and fetched in ONE query, not one per card. #}
@@ -131,7 +139,15 @@
 	{% set itemExcerpt = item.excerpt is defined ? (item.type == 'linkCard' ? item.excerpt|retconChange('a', false) : item.excerpt) : '' %}
 	{# SEO: was item.seoImage (removed field). Same priority as before: SEO image → imageAsset → site placeholder. #}
 	{% set itemSeoImage = seoImages[seoImageIds['e' ~ item.id] ?? 0] ?? null %}
-	{% set itemImage = itemSeoImage ? [itemSeoImage] : (item.imageAsset|length ? item.imageAsset : siteThumb) %}
+	{# FEATURED IMAGE: entries that keep their image in a Featured Image field (blog posts) showed the placeholder.
+	   It's now used after the SEO image and imageAsset. Read only when the entry's field layout has it: if no field
+	   with that handle exists at all (as in the boilerplate), even `item.featuredImage ?? null` throws in Craft 5. #}
+	{% set itemFeatured = item.getFieldLayout() and item.getFieldLayout().getFieldByHandle('featuredImage') ? item.getFieldValue('featuredImage') : null %}
+	{# as a list, like siteThumb above, so the card partials' listItem.image[0] works if it wasn't eager-loaded #}
+	{% if itemFeatured and itemFeatured.all is defined %}
+		{% set itemFeatured = itemFeatured.all() %}
+	{% endif %}
+	{% set itemImage = itemSeoImage ? [itemSeoImage] : (item.imageAsset|length ? item.imageAsset : (itemFeatured|length ? itemFeatured : siteThumb)) %}
 	{% set itemDate = showDate and item.postDate is defined ? item.postDate|date(entry.dateFormat) : '' %}
 	{% set listContent = listContent|merge([{'title': itemTitle, 'excerpt': itemExcerpt, 'url': itemUrl, 'newTab': itemTab, 'image': itemImage, 'date': itemDate}]) %}
 {% endfor %}

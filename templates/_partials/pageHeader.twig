@@ -20,15 +20,21 @@
     </a>
 {% endmacro linkCode %}
 
-{# Set sizing of page header using the sizes set in the global settings #}
-{% set smHeaderAspect = entry.aspectRatio.value ? entry.aspectRatio.value : gSettings.pgHeaderAspectSm.value %}
-{% set mdHeaderAspect = entry.aspectRatio.value ? entry.aspectRatio.value : gSettings.pgHeaderAspectMd.value %}
-{% set lgHeaderAspect = entry.aspectRatio.value ? entry.aspectRatio.value : gSettings.pgHeaderAspectLg.value %}
+{# FIX: TOLERATE MISSING FIELDS. This partial reads page-only fields (aspect ratio, opacity, colors, headline, content,
+   imagery…). Included for an entry type without them all (e.g. a blog post), reading them directly errored in dev
+   mode, so each is read with `?? null` and a missing field counts as empty. (Safe because these handles exist as
+   fields; a handle no field uses anywhere still throws in Craft 5, see repeater.twig's featuredImage.) #}
 
-{% set opacitySetting = entry.opacity.value ? entry.opacity.value : 'opacity-60' %}
+{# Set sizing of page header using the sizes set in the global settings #}
+{% set headerAspect = entry.aspectRatio.value ?? null %}
+{% set smHeaderAspect = headerAspect ?: gSettings.pgHeaderAspectSm.value %}
+{% set mdHeaderAspect = headerAspect ?: gSettings.pgHeaderAspectMd.value %}
+{% set lgHeaderAspect = headerAspect ?: gSettings.pgHeaderAspectLg.value %}
+
+{% set opacitySetting = (entry.opacity.value ?? null) ?: 'opacity-60' %}
 
 {# set default color scheme for page header if none is set #}
-{% if entry.pageHeaderColorScheme|length %}
+{% if (entry.pageHeaderColorScheme ?? null)|length %}
     {% set pageHeaderColorScheme = entry.pageHeaderColorScheme %}    
 {% else %}
     {% set pageHeaderColorScheme = 'color-theme-page-header-default' %}
@@ -44,17 +50,21 @@
    - The classes exist because app-safelist.css lists {bg,text}-{black,white,transparent,red-*,gray-*}, the Color
      Picker's values. Empty field = no class, so the color scheme applies as before. #}
 {% set headerColorClasses = [] %}
-{% if entry.pageHeaderBgColor|length %}
+{% if (entry.pageHeaderBgColor ?? null)|length %}
     {% set headerColorClasses = headerColorClasses|merge(['bg-' ~ entry.pageHeaderBgColor]) %}
 {% endif %}
-{% if entry.pageHeaderTextColor|length %}
+{% if (entry.pageHeaderTextColor ?? null)|length %}
     {% set headerColorClasses = headerColorClasses|merge(['text-' ~ entry.pageHeaderTextColor]) %}
 {% endif %}
 
 <div id="{{entry.slug}}-page-header" class="page-header section-standard @container {{pageHeaderColorScheme}} {{ headerColorClasses|join(' ') }}">
 	<div class="page-header-photo-wrapper background-wrapper aspect-{{smHeaderAspect}} md:aspect-auto md:absolute md:inset-0 md:h-full">       
-        {% if not entry.imageryType %}
-            {% set image = entry.pageHeaderImage.eagerly().one() %}
+        {% if not (entry.imageryType ?? null) %}
+            {# HEADER IMAGE PARAMETER: an image passed in by the including template (`headerImage`) is used first, then
+               the entry's own Page Header Image. E.g. a blog post template can fall back to its Featured Image:
+               {% include '_partials/pageHeader' with {'headerImage': entry.pageHeaderImage.eagerly().one() ?? entry.featuredImage.eagerly().one()} %} #}
+            {% set pageHeaderImageQuery = entry.pageHeaderImage ?? null %}
+            {% set image = headerImage ?? (pageHeaderImageQuery ? pageHeaderImageQuery.eagerly().one() : null) %}
             {% if image != null  %}
                 {% set xFormWidth = '' %}
                 {% set xFormHeight = '' %}
@@ -112,7 +122,7 @@
                                     fetchpriority="high"
                                     sizes="100vw" 
                                     srcset="{{ craft.imager.srcset(transformedImages) }}"
-                                    alt="{{ entry.altText }}"
+                                    alt="{{ entry.altText ?? '' }}"
                                     class="{{imgClasses|join(' ')}}"
                                     loading="eager"
                                 >
@@ -126,13 +136,14 @@
                 </picture>
             {% endif %}
         {% else %}            
-            {% set headerVideo = entry.pageHeaderVideo.eagerly().one() %}
+            {% set headerVideoQuery = entry.pageHeaderVideo ?? null %}
+            {% set headerVideo = headerVideoQuery ? headerVideoQuery.eagerly().one() : null %}
             {% if headerVideo != null %}
                    <div class="background bg-video">
                     {# PERF (LCP): Output the optional Video Poster image behind the video. The page header is always at
                        the top of the page, so the poster loads eagerly at high priority. Without a poster, LCP had to
                        wait for the video to download and decode its first frame. #}
-                    {{ gMacros.videoPosterImg(entry.videoPoster.eagerly().one(), ['background', 'object-cover', 'object-center'], {'eager': true, 'priority': true}) }}
+                    {{ gMacros.videoPosterImg((entry.videoPoster ?? null) ? entry.videoPoster.eagerly().one() : null, ['background', 'object-cover', 'object-center'], {'eager': true, 'priority': true}) }}
                     {# PERF: Removed loading="eager". `loading` isn't a valid attribute on <video>, so browsers ignored it. #}
                     <video
                       class="background object-cover object-center"
@@ -147,16 +158,21 @@
         {% endif %}
     </div>
     <div class="z-10 relative bg-transparent">
-        <div class="page-header-layout bg-transparent constrain-text {{pageHeaderColorScheme}} @md:aspect-{{mdHeaderAspect}} @lg:aspect-{{ lgHeaderAspect}}">
-            {% set headlineContent = entry.pageHeader.eagerly().one() %}
+        {# HEADLINE WIDTH: `constrain-text` removed. It capped h1-h6, paragraphs and lists at --prose (80ch) measured at
+           the BODY font size, so headlines were boxed to about 680px at 1280px and long ones wrapped early in a full-width
+           header. page-header.css now keeps paragraphs/lists at --prose and gives headlines their own, wider limit. #}
+        <div class="page-header-layout bg-transparent {{pageHeaderColorScheme}} @md:aspect-{{mdHeaderAspect}} @lg:aspect-{{ lgHeaderAspect}}">
+            {% set headlineQuery = entry.pageHeader ?? null %}
+            {% set headlineContent = headlineQuery ? headlineQuery.eagerly().one() : null %}
             {% if headlineContent != null %}
                 {% include ['_blocks/entry/heading'] with {'entry': headlineContent, 'headingLvl': 'h1', 'headlineStyle': 'page-header-headline', 'subheadStyle': 'page-header-subhead', 'colorScheme': pageHeaderColorScheme, 'animSetting': {'animate': true, 'animateContent': true, 'animLevel': true}} %}
             {% else %}
                 <h1 class="page-header-headline animate">{{entry.title}}</h1>
             {% endif %}
             
-            {% if entry.pageHeaderContent|length %}            
-                {% for chunk in entry.pageHeaderContent %}
+            {% set headerContent = entry.pageHeaderContent ?? null %}
+            {% if headerContent|length %}
+                {% for chunk in headerContent %}
                     {% if chunk.type == 'markup' %}
                         {{chunk|raw|retconAttr(['body > p', 'body > ol', 'body > ul'], { 'class' : 'animate page-header-intro' }, false)|retconAttr(['ul'], { 'class' : 'bullet-list' }, false)|typogrify}}					
                     {% else %}

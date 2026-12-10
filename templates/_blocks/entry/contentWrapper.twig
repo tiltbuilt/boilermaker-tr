@@ -41,6 +41,17 @@
 {% if entry.bgColor|length %}
 	{% set colorClasses = colorClasses|merge(['bg-' ~ entry.bgColor]) %}
 {% endif %}
+{# FIX: the Text Color field is in the wrapper's layout but was never output (sections and images do output theirs). #}
+{% if entry.textColor|length %}
+	{% set colorClasses = colorClasses|merge(['text-' ~ entry.textColor]) %}
+{% endif %}
+{# FIX: a Color Scheme chosen on the wrapper ITSELF now paints that scheme's background and text color, so a wrapper can
+   be a visible box (styles: .content-wrapper-has-scheme in content-wrapper.css). A scheme inherited from the section
+   (the colorScheme variable passed in) only sets the scheme's variables, so the wrapper stays transparent, as before.
+   Background Color / Text Color above still win, being Tailwind utilities. #}
+{% if entry.colorScheme|length %}
+	{% set colorClasses = colorClasses|merge(['content-wrapper-has-scheme']) %}
+{% endif %}
 {% set wrapperClassList = wrapperClassList|merge(colorClasses) %}
 
 {# Retrieve styling adjustments #}

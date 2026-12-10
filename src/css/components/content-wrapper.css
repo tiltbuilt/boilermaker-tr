@@ -15,4 +15,12 @@
       margin-top: 0;
     }
   }
+
+  /* FIX: a wrapper with its OWN Color Scheme (class added in contentWrapper.twig) paints that scheme's background and
+     text color, like a section does, so it can be used as a visible box. A scheme inherited from the section stays
+     transparent. A Background Color or Text Color chosen on the wrapper still wins, being utilities (later layer). */
+  .content-wrapper-has-scheme {
+    color: var(--color-text);
+    background-color: var(--color-bg-primary);
+  }
 }

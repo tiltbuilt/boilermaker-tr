@@ -47,7 +47,7 @@
 	.repeater-list-text-item-header {	
 		font-weight: bold;		
 		font-size: var(--text-lg);
-		color: var(--color-repeater-item-header);
+		color: var(--color-accent1); /* FIX: was the undefined --color-repeater-item-header */
 	}
 
 	/* CARD LISTS */
